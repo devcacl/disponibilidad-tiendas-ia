@@ -3,7 +3,7 @@ import { generateText, isStepCount, tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { IDENTITY } from "./identity";
 import { costUsd, route, type ModelOption } from "./models";
-import { unsupportedNumbers } from "./verify";
+import { toPlainText, unsupportedNumbers } from "./verify";
 
 export const PROMPT_VERSION = "1.3.0";
 const LIMITS = {
@@ -181,7 +181,7 @@ export async function ask(options: {
       trace.outputTokens += outputTokens;
       trace.costUsd += costUsd(option, inputTokens, outputTokens);
 
-      const text = r.text.trim();
+      const text = toPlainText(r.text).trim();
       if (r.finishReason === "stop" && text) {
         trace.model = option.id;
         trace.role = option.role;

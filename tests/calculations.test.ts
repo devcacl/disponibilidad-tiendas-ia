@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aggregate, dailyStats, findDrops, findGaps, periodSummary } from "../lib/calculations";
+import { aggregate, compareSameTime, dailyStats, findDrops, findGaps, periodSummary } from "../lib/calculations";
 import { getSeries } from "../lib/data";
 import type { Series } from "../lib/ingest";
-import { unsupportedNumbers } from "../lib/verify";
+import { toPlainText, unsupportedNumbers } from "../lib/verify";
 
 // Synthetic day: 2026-03-02, one sample every 10 s from 10:00 to 10:20 Bogota time (15:00Z).
 const START = Date.parse("2026-03-02T15:00:00Z");
@@ -59,4 +59,15 @@ test("detects unsupported numbers and accepts valid formats", () => {
   assert.deepEqual(unsupportedNumbers("Fueron 67,141 pedidos", data), []);
   assert.deepEqual(unsupportedNumbers("Fueron 68.000 pedidos", data), ["68.000"]);
   assert.deepEqual(unsupportedNumbers("No hay datos entre la 1:00 y las 5:59", data), []);
+});
+
+test("R9: the 2026-02-10 15:30 drop is far below the same time on other days", () => {
+  const r = compareSameTime(getSeries(), "2026-02-10", "15:30");
+  assert.ok(r.value !== null && r.typicalOtherDays !== null);
+  assert.ok(r.deviationPct! < -50);
+  assert.equal(compareSameTime(getSeries(), "2026-02-03", "03:00").value, null); // night pause: no data, not zero
+});
+
+test("R10: removes markdown marks and keeps the words", () => {
+  assert.equal(toPlainText("Son **recurrentes**.\n- uno\n## Título"), "Son recurrentes.\n• uno\nTítulo");
 });

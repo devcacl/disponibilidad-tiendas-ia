@@ -39,3 +39,13 @@ export function unsupportedNumbers(answer: string, sources: unknown[]): string[]
     );
   return [...new Set(answer.replace(CLOCK, " ").match(NUMBER) ?? [])].filter((n) => !supported(n));
 }
+
+// R10: the chat shows plain text. Models sometimes add markdown anyway; remove the marks, keep the words.
+export function toPlainText(text: string): string {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/__(.+?)__/g, "$1")
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/^\s*[-*]\s+/gm, "• ")
+    .replace(/`([^`]+)`/g, "$1");
+}

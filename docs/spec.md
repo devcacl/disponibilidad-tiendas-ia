@@ -28,6 +28,9 @@
 - [ ] **R4.** EL SISTEMA DEBERÁ detectar caídas (baja ≥ 10 % frente al valor de 5 minutos antes, entre 08:00 y 23:00) y clasificarlas: **recurrente** si en 3 o más días hay una caída a la misma hora (±10 min), **anormal** en otro caso. *Check: test con caída sintética y con patrón repetido.*
 - [ ] **R5.** El chat DEBERÁ responder solo con herramientas que usan los mismos cálculos del dashboard, y decir "no tengo ese dato" ante tienda, ciudad o causa. *Check: `npm run eval`.*
 - [ ] **R6.** Los resultados de herramientas DEBERÁN agregarse (minuto, 15 min u hora) para respetar el límite de tamaño. *Check: test de tamaño.*
+- [ ] **R8.** CUANDO la persona toca una métrica, EL SISTEMA DEBERÁ abrir el chat y preguntarle a la IA por esa métrica. *Check: prueba manual en la demo.*
+- [ ] **R9.** CUANDO se pregunta por una caída, EL SISTEMA DEBERÁ poder compararla con el mismo momento de los otros días y presentar cualquier explicación como hipótesis, nunca como causa. *Check: test de `compareSameTime` y caso de evaluación.*
+- [ ] **R10.** Las respuestas del chat DEBERÁN mostrarse como texto plano, sin marcas de markdown. *Check: test.*
 - [ ] **R7.** Desde una caída anormal, la persona DEBERÁ poder proponer una alerta; solo al aprobarla se avisa por Telegram. *Check: test de aprobación.*
 
 ## Analítica
@@ -43,7 +46,8 @@
 ## Fuera de alcance
 - Desglose por tienda o ciudad: no viene en los datos.
 - Causas de las caídas: los datos muestran qué pasó, no por qué.
-- Predicción: sin tiempo para validarla.
+- Predicción del futuro: 10 días no alcanzan para validarla.
+- Carga de datos nuevos desde la web: requiere almacenamiento y validación de archivos externos; queda como siguiente paso (la carga ya es una función pura en `lib/ingest.ts`).
 
 ## Supuestos
 - La métrica es un agregado de visibilidad; no se afirma que sean tiendas únicas.

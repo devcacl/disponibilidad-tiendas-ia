@@ -176,3 +176,25 @@ export function periodSummary(s: Series) {
     dropRule: `caída ≥ ${DROP_RULE.minPct}% frente a ${DROP_RULE.windowMin} min antes, entre ${DROP_RULE.fromHour}:00 y ${DROP_RULE.toHour}:00`,
   };
 }
+
+// R9: the same 5-minute window (time ± 2 min) on every day, to tell an incident from a normal pattern.
+export function compareSameTime(s: Series, day: string, time: string) {
+  const [h, m] = time.split(":").map(Number);
+  const valueAt = (d: string) => {
+    const center = dayStart(d) + (h * 60 + m) * 60_000;
+    const vs = points(s, center - 120_000, center + 120_000).flatMap((p) => (p.v === null ? [] : [p.v]));
+    return vs.length ? Math.round(vs.reduce((a, x) => a + x, 0) / vs.length) : null;
+  };
+  const all = days(s).map((d) => ({ day: d, value: valueAt(d) }));
+  const target = all.find((x) => x.day === day)?.value ?? null;
+  const others = all.filter((x) => x.day !== day && x.value !== null).map((x) => x.value!).sort((a, b) => a - b);
+  const typical = others.length ? others[Math.floor(others.length / 2)] : null;
+  return {
+    day,
+    time,
+    value: target, // null = no data at that time
+    typicalOtherDays: typical, // median of the other days
+    deviationPct: target !== null && typical ? Math.round(((target - typical) / typical) * 1000) / 10 : null,
+    otherDays: all.filter((x) => x.day !== day),
+  };
+}

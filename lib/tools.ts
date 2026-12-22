@@ -2,7 +2,7 @@
 // Every tool reads the same calculations as the dashboard.
 import { z } from "zod";
 import type { Tool } from "./agent";
-import { aggregate, dailyStats, DROP_RULE, findDrops, findGaps, periodSummary } from "./calculations";
+import { aggregate, compareSameTime, dailyStats, DROP_RULE, findDrops, findGaps, periodSummary } from "./calculations";
 import { getSeries } from "./data";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("Local day, YYYY-MM-DD (Bogota time)");
@@ -44,6 +44,12 @@ export const tools: Record<string, Tool> = {
     description: "Periods without samples longer than one minute. 'expected' = the nightly monitoring pause.",
     input: z.object({ include_expected: z.boolean().default(false) }),
     run: (a) => findGaps(getSeries()).filter((g) => a.include_expected || !g.expected),
+  },
+  compare_same_time: {
+    kind: "read",
+    description: "Compares visible stores at one local time on one day with the same time on every other day (5-minute window). Use it to tell an incident from a normal daily pattern. It shows what is unusual, not why.",
+    input: z.object({ day, time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).describe("Local time HH:MM") }),
+    run: (a) => compareSameTime(getSeries(), a.day, a.time),
   },
   propose_alert: {
     kind: "proposal",
