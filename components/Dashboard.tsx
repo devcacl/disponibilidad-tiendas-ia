@@ -31,12 +31,12 @@ function Kpi({ label, value, hint, active, onAsk }: KpiProps) {
       type="button"
       onClick={onAsk}
       aria-pressed={active}
-      className={`group rounded-2xl border p-4 text-left transition duration-200 ease-out hover:-translate-y-1 hover:scale-[1.03] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] ${active ? "border-brand bg-brand text-white shadow-xl" : "border-line bg-white hover:border-brand"}`}
+      className={`group rounded-xl border p-5 text-left shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition duration-200 ease-out hover:-translate-y-0.5 hover:scale-[1.02] hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.99] ${active ? "border-brand bg-brand text-white shadow-lg" : "border-line bg-white hover:border-brand/60"}`}
     >
-      <p className={`text-sm ${active ? "text-white/85" : "text-muted"}`}>{label}</p>
-      <p className={`mt-1 text-3xl font-bold ${active ? "" : "group-hover:text-brand-dark"}`}>{value}</p>
+      <p className={`text-xs font-semibold uppercase tracking-wider ${active ? "text-white/85" : "text-muted"}`}>{label}</p>
+      <p className={`mt-2 text-3xl font-semibold tabular-nums tracking-tight ${active ? "" : "group-hover:text-brand-dark"}`}>{value}</p>
       <p className={`mt-1 text-sm ${active ? "text-white/85" : "text-muted"}`}>{hint}</p>
-      <p className={`mt-3 text-xs font-semibold ${active ? "text-white" : "text-brand-dark opacity-0 transition group-hover:opacity-100"}`}>{active ? "Rappid está respondiendo en el chat →" : "Preguntar a Rappid →"}</p>
+      <p className={`mt-3 text-xs font-semibold ${active ? "text-white" : "text-brand-dark opacity-0 transition group-hover:opacity-100"}`}>{active ? "Respuesta en el chat" : "Preguntar a Rappid"}</p>
     </button>
   );
 }
@@ -69,8 +69,8 @@ export function Dashboard({ data }: { data: Data }) {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       {worst && (
-        <section className="rounded-2xl bg-ink p-5 text-white">
-          <p className="text-sm font-semibold uppercase tracking-wide text-brand">Hallazgo principal</p>
+        <section className="rounded-xl border-l-4 border-brand bg-ink p-6 text-white shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand">Hallazgo principal</p>
           <p className="mt-1 text-xl font-bold">
             {dayLabel(worst.start.slice(0, 10))} a las {worst.start.slice(11)}: la visibilidad cayó {worst.pct}% en 5 minutos, en plena hora pico.
           </p>
@@ -80,23 +80,24 @@ export function Dashboard({ data }: { data: Data }) {
           <button
             type="button"
             onClick={() => askAssistant(`¿Lo que pasó el ${worst.start.slice(0, 10)} a las ${worst.start.slice(11)} es normal para esa hora? Compáralo con los otros días y dime qué tan grave fue.`)}
-            className="mt-3 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:scale-105 hover:bg-brand-dark"
+            className="mt-4 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-dark"
           >
             Analizar con Rappid
           </button>
         </section>
       )}
 
-      <section aria-label="Métricas clave" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-5 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <section aria-label="Métricas clave" className="grid content-start gap-3 sm:grid-cols-2 lg:grid-cols-1">
         {kpis.map((k) => (
           <Kpi key={k.label} {...k} active={activeKpi === k.label} onAsk={() => { setActiveKpi(k.label); askAssistant(k.question); }} />
         ))}
       </section>
 
-      <section className="rounded-2xl border border-line bg-white p-5">
+      <section className="rounded-xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.05)] flex min-w-0 flex-col">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-bold">Tiendas visibles {day ? `· ${dayLabel(day)}` : "· todo el periodo"}</h2>
+            <h2 className="text-base font-semibold">Tiendas visibles {day ? `· ${dayLabel(day)}` : "· todo el periodo"}</h2>
             <p className="text-sm text-muted">Promedio por {day ? "15 minutos" : "hora"}. Los cortes son horas sin datos (el monitoreo se apaga de noche). En coral, caídas anormales.</p>
           </div>
           <label className="flex items-center gap-2 text-sm">
@@ -107,7 +108,7 @@ export function Dashboard({ data }: { data: Data }) {
             </select>
           </label>
         </div>
-        <div className="mt-4 h-72">
+        <div className="mt-4 h-72 flex-1 sm:h-80 lg:h-auto lg:min-h-[420px]">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chart} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid stroke="#ececf1" vertical={false} />
@@ -120,10 +121,11 @@ export function Dashboard({ data }: { data: Data }) {
           </ResponsiveContainer>
         </div>
       </section>
+      </div>
 
-      <section className="rounded-2xl border border-line bg-white p-5">
+      <section className="rounded-xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">Caídas detectadas</h2>
+          <h2 className="text-base font-semibold">Caídas detectadas</h2>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={showRecurring} onChange={(e) => setShowRecurring(e.target.checked)} /> Mostrar recurrentes
           </label>
@@ -133,8 +135,8 @@ export function Dashboard({ data }: { data: Data }) {
           <p className="mt-3 text-muted">Sin caídas para este filtro.</p>
         ) : (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-muted">
+            <table className="w-full text-left text-sm tabular-nums">
+              <thead className="text-xs uppercase tracking-wider text-muted">
                 <tr><th className="py-2">Inicio</th><th>Duración</th><th>Antes</th><th>Mínimo</th><th>Caída</th><th>Tipo</th><th><span className="sr-only">Acción</span></th></tr>
               </thead>
               <tbody>
@@ -165,11 +167,11 @@ export function Dashboard({ data }: { data: Data }) {
         )}
       </section>
 
-      <section className="rounded-2xl border border-line bg-white p-5">
-        <h2 className="text-lg font-bold">Resumen por día</h2>
+      <section className="rounded-xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
+        <h2 className="text-base font-semibold">Resumen por día</h2>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-muted">
+          <table className="w-full text-left text-sm tabular-nums">
+            <thead className="text-xs uppercase tracking-wider text-muted">
               <tr><th className="py-2">Día</th><th>Pico</th><th>Hora pico</th><th>Caídas anormales</th><th>Cobertura</th><th>Sin datos (inesperado)</th></tr>
             </thead>
             <tbody>
@@ -188,9 +190,9 @@ export function Dashboard({ data }: { data: Data }) {
         </div>
         <p className="mt-2 text-sm text-muted">Toca un día para verlo en el gráfico. Huecos inesperados (en horario de monitoreo): {data.gaps.map((g) => `${g.start} (${g.minutes} min)`).join(" · ") || "ninguno"}.</p>
       </section>
-      <section className="rounded-2xl border border-line bg-white p-5">
+      <section className="rounded-xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.05)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">Calidad de los datos</h2>
+          <h2 className="text-base font-semibold">Calidad de los datos</h2>
           <button type="button" onClick={() => askAssistant("¿Qué tan confiables son los datos? Explícame el reporte de calidad en palabras simples.")} className="rounded-full border border-brand px-3 py-1.5 text-sm font-semibold text-brand-dark transition hover:bg-brand-soft">
             Preguntar a Rappid
           </button>
