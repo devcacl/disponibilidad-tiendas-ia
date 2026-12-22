@@ -113,8 +113,6 @@ npm run eval
 
 ## Uso de IA
 
-## Uso de IA
-
 | Herramienta | Para qué la usé | Por qué |
 |---|---|---|
 | **Claude Code** (modelo Claude Opus 5.5) | Asistente de programación: escribir código, pruebas y documentación a partir de mis instrucciones. | Permite trabajar por tareas pequeñas y verificar cada paso con pruebas antes de avanzar. |
