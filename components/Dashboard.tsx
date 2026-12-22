@@ -20,19 +20,29 @@ const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("e
 
 const askAssistant = (question: string) => window.dispatchEvent(new CustomEvent("assistant:ask", { detail: question }));
 
-function Kpi({ label, value, hint, accent }: { label: string; value: string; hint: string; accent?: boolean }) {
+type KpiProps = { label: string; value: string; hint: string; question: string; active: boolean; onAsk: () => void };
+
+// R8: a metric card is a button. It grows on hover, turns brand-colored when pressed and asks the assistant about it.
+function Kpi({ label, value, hint, active, onAsk }: KpiProps) {
   return (
-    <div className={`rounded-2xl border p-4 ${accent ? "border-brand bg-brand-soft" : "border-line bg-white"}`}>
-      <p className="text-sm text-muted">{label}</p>
-      <p className={`mt-1 text-3xl font-bold ${accent ? "text-brand-dark" : ""}`}>{value}</p>
-      <p className="mt-1 text-sm text-muted">{hint}</p>
-    </div>
+    <button
+      type="button"
+      onClick={onAsk}
+      aria-pressed={active}
+      className={`group rounded-2xl border p-4 text-left transition duration-200 ease-out hover:-translate-y-1 hover:scale-[1.03] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.98] ${active ? "border-brand bg-brand text-white shadow-xl" : "border-line bg-white hover:border-brand"}`}
+    >
+      <p className={`text-sm ${active ? "text-white/85" : "text-muted"}`}>{label}</p>
+      <p className={`mt-1 text-3xl font-bold ${active ? "" : "group-hover:text-brand-dark"}`}>{value}</p>
+      <p className={`mt-1 text-sm ${active ? "text-white/85" : "text-muted"}`}>{hint}</p>
+      <p className={`mt-3 text-xs font-semibold ${active ? "text-white" : "text-brand-dark opacity-0 transition group-hover:opacity-100"}`}>{active ? "Rappid está respondiendo en el chat →" : "Preguntar a Rappid →"}</p>
+    </button>
   );
 }
 
 export function Dashboard({ data }: { data: Data }) {
   const [day, setDay] = useState<string | null>(null);
   const [showRecurring, setShowRecurring] = useState(false);
+  const [activeKpi, setActiveKpi] = useState<string | null>(null);
   const { summary } = data;
   const worst = data.drops.filter((d) => d.kind === "abnormal").sort((a, b) => b.pct - a.pct)[0];
 
@@ -46,6 +56,14 @@ export function Dashboard({ data }: { data: Data }) {
     .filter((d) => d.kind === "abnormal" && (!day || d.start.startsWith(day)))
     .map((d) => ({ x1: day ? d.start.slice(11, 14) + (Number(d.start.slice(14, 16)) < 15 ? "00" : Number(d.start.slice(14, 16)) < 30 ? "15" : Number(d.start.slice(14, 16)) < 45 ? "30" : "45") : `${d.start.slice(0, 13)}:00`, id: d.start }));
 
+  // Each card asks a question the tools can answer with data, in plain words.
+  const kpis = [
+    { label: "Pico del periodo", value: compact.format(summary.peak?.value ?? 0), hint: summary.peak ? `${dayLabel(summary.peak.day)} · ${summary.peak.time}` : "Sin datos", question: "Explícame el pico del periodo: cuándo fue, cuánto fue y cómo se compara con el pico de los otros días." },
+    { label: "Pico diario promedio", value: summary.avgDailyPeak ? compact.format(summary.avgDailyPeak) : "Sin datos", hint: `Hora típica del pico: ${summary.typicalPeakHour ?? "sin datos"}`, question: "¿Cómo es un día típico de visibilidad? Dime a qué hora suele estar el pico y qué días quedaron por debajo del promedio." },
+    { label: "Caídas anormales", value: String(summary.abnormalDrops), hint: `Más ${summary.recurringDrops} recurrentes (22:05 y 22:35)`, question: "Explícame las caídas anormales: cuáles fueron, cuál fue la más grave y si a esa misma hora los otros días también bajó. Si das una explicación, preséntala como hipótesis." },
+    { label: "Cobertura de datos", value: `${summary.coveragePct}%`, hint: "Muestras presentes en horario de monitoreo", question: "¿Qué tan completos son los datos? Dime dónde faltan muestras y si eso afecta alguna conclusión." },
+  ];
+
   return (
     <div className="flex min-w-0 flex-col gap-6">
       {worst && (
@@ -57,14 +75,20 @@ export function Dashboard({ data }: { data: Data }) {
           <p className="mt-1 text-white/75">
             Pasó de {fmt(worst.fromValue)} a {fmt(worst.lowestValue)}. Es la mayor de {summary.abnormalDrops} caídas anormales del periodo. Los datos no indican la causa.
           </p>
+          <button
+            type="button"
+            onClick={() => askAssistant(`¿Lo que pasó el ${worst.start.slice(0, 10)} a las ${worst.start.slice(11)} es normal para esa hora? Compáralo con los otros días y dime qué tan grave fue.`)}
+            className="mt-3 rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white transition hover:scale-105 hover:bg-brand-dark"
+          >
+            Analizar con Rappid
+          </button>
         </section>
       )}
 
       <section aria-label="Métricas clave" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Pico del periodo" value={compact.format(summary.peak?.value ?? 0)} hint={summary.peak ? `${dayLabel(summary.peak.day)} · ${summary.peak.time}` : "Sin datos"} />
-        <Kpi label="Pico diario promedio" value={summary.avgDailyPeak ? compact.format(summary.avgDailyPeak) : "Sin datos"} hint={`Hora típica del pico: ${summary.typicalPeakHour ?? "sin datos"}`} />
-        <Kpi label="Caídas anormales" value={String(summary.abnormalDrops)} hint={`Más ${summary.recurringDrops} recurrentes (22:05 y 22:35)`} accent />
-        <Kpi label="Cobertura de datos" value={`${summary.coveragePct}%`} hint="Muestras presentes en horario de monitoreo" />
+        {kpis.map((k) => (
+          <Kpi key={k.label} {...k} active={activeKpi === k.label} onAsk={() => { setActiveKpi(k.label); askAssistant(k.question); }} />
+        ))}
       </section>
 
       <section className="rounded-2xl border border-line bg-white p-5">
