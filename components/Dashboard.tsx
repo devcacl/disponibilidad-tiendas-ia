@@ -18,7 +18,7 @@ const compact = new Intl.NumberFormat("es-CO", { notation: "compact", maximumFra
 const fmt = (n: number | null | undefined) => (n === null || n === undefined ? "Sin datos" : nf.format(n));
 const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
-const askTino = (question: string) => window.dispatchEvent(new CustomEvent("tino:ask", { detail: question }));
+const askAssistant = (question: string) => window.dispatchEvent(new CustomEvent("assistant:ask", { detail: question }));
 
 function Kpi({ label, value, hint, accent }: { label: string; value: string; hint: string; accent?: boolean }) {
   return (
@@ -126,7 +126,7 @@ export function Dashboard({ data }: { data: Data }) {
                     </td>
                     <td className="text-right">
                       {d.kind === "abnormal" && (
-                        <button onClick={() => askTino(`Avísame por Telegram si vuelve a haber una caída de ${Math.max(10, Math.floor(d.pct / 2))} % o más, como la del ${d.start}.`)} className="rounded-lg border border-brand px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-brand-soft">
+                        <button onClick={() => askAssistant(`Avísame por Telegram si vuelve a haber una caída de ${Math.max(10, Math.floor(d.pct / 2))} % o más, como la del ${d.start}.`)} className="rounded-lg border border-brand px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-brand-soft">
                           Avísame si se repite
                         </button>
                       )}

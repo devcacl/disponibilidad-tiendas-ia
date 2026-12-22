@@ -32,8 +32,8 @@ export function Chat({ examples }: { examples: string[] }) {
   const sendRef = useRef<(q: string) => void>(() => {});
   useEffect(() => {
     const onAsk = (e: Event) => sendRef.current((e as CustomEvent<string>).detail);
-    window.addEventListener("tino:ask", onAsk);
-    return () => window.removeEventListener("tino:ask", onAsk);
+    window.addEventListener("assistant:ask", onAsk);
+    return () => window.removeEventListener("assistant:ask", onAsk);
   }, []);
 
   async function send(question: string) {

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Tino · Disponibilidad de tiendas",
+  title: "Rappid · Disponibilidad de tiendas",
   description: "Dashboard de disponibilidad de tiendas con asistente de IA. Prototipo para prueba técnica.",
 };
 
