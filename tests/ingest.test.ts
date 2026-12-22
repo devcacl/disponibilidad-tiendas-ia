@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mergeSamples, parseCsv, parseHeaderTime } from "../lib/ingest";
+import { mergeSamples, parseCsv, parseHeaderTime, qualityReport } from "../lib/ingest";
 
 const header = (times: string[]) => ["Plot name", "metric (sf_metric)", "Value Prefix", "Value Suffix", ...times.map((t) => `Sun Feb 01 2026 ${t} GMT-0500 (hora estándar de Colombia)`)].join(",");
 const csv = (times: string[], values: number[]) => `${header(times)}\nNOW,visible_stores,,,${values.join(",")}\n`;
@@ -27,4 +27,11 @@ test("R1: fails when the same instant has two values", () => {
 test("R2: a missing instant stays null, never zero", () => {
   const s = mergeSamples([parseCsv(csv(["07:00:00", "07:00:30"], [10, 40]))]);
   assert.deepEqual(s.values, [10, null, null, 40]);
+});
+
+test("quality report counts overlaps, gaps and zeros", () => {
+  const a = parseCsv(csv(["07:00:00", "07:00:10"], [0, 20]));
+  const b = parseCsv(csv(["07:00:10", "07:00:30"], [20, 40]));
+  const q = qualityReport([a, b], 1, mergeSamples([a, b]));
+  assert.deepEqual(q, { filesRead: 2, filesIgnored: 1, cellsRead: 4, uniqueSamples: 3, overlappingCells: 1, conflicts: 0, emptySlots: 1, zeros: 1 });
 });

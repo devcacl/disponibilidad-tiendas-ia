@@ -2,12 +2,14 @@
 import { useMemo, useState } from "react";
 import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Bucket, DayStats, Drop, Gap, periodSummary } from "@/lib/calculations";
+import type { QualityReport } from "@/lib/ingest";
 
 type Data = {
   summary: ReturnType<typeof periodSummary>;
   daily: DayStats[];
   drops: Drop[];
   gaps: Gap[];
+  quality: QualityReport;
   days: string[];
   hourly: Bucket[];
   byDay: Record<string, Bucket[]>;
@@ -185,6 +187,31 @@ export function Dashboard({ data }: { data: Data }) {
           </table>
         </div>
         <p className="mt-2 text-sm text-muted">Toca un día para verlo en el gráfico. Huecos inesperados (en horario de monitoreo): {data.gaps.map((g) => `${g.start} (${g.minutes} min)`).join(" · ") || "ninguno"}.</p>
+      </section>
+      <section className="rounded-2xl border border-line bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Calidad de los datos</h2>
+          <button type="button" onClick={() => askAssistant("¿Qué tan confiables son los datos? Explícame el reporte de calidad en palabras simples.")} className="rounded-full border border-brand px-3 py-1.5 text-sm font-semibold text-brand-dark transition hover:bg-brand-soft">
+            Preguntar a Rappid
+          </button>
+        </div>
+        <p className="text-sm text-muted">Lo que hizo el pipeline con los archivos antes de calcular nada.</p>
+        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
+          {[
+            ["Archivos CSV leídos", fmt(data.quality.filesRead), `${data.quality.filesIgnored} ignorado (carpeta del sistema)`],
+            ["Celdas leídas", fmt(data.quality.cellsRead), `${fmt(data.quality.overlappingCells)} repetidas entre archivos, unidas`],
+            ["Muestras únicas", fmt(data.quality.uniqueSamples), "Una cada 10 segundos"],
+            ["Valores en conflicto", fmt(data.quality.conflicts), "Si hubiera uno, el pipeline se detiene"],
+            ["Instantes sin muestra", fmt(data.quality.emptySlots), "Casi todos en la pausa nocturna; se muestran como “sin datos”, no como cero"],
+            ["Ceros", fmt(data.quality.zeros), "Solo al encender (06:11) o apagar (00:06) el monitoreo"],
+          ].map(([k, v, h]) => (
+            <div key={k} className="rounded-xl bg-canvas p-3">
+              <dt className="text-muted">{k}</dt>
+              <dd className="text-xl font-bold">{v}</dd>
+              <dd className="text-xs text-muted">{h}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
     </div>
   );

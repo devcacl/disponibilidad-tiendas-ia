@@ -2,7 +2,7 @@ import Image from "next/image";
 import { Chat } from "@/components/Chat";
 import { Dashboard } from "@/components/Dashboard";
 import { aggregate, dailyStats, days, findDrops, findGaps, periodSummary } from "@/lib/calculations";
-import { getSeries, SOURCE } from "@/lib/data";
+import { getQuality, getSeries, SOURCE } from "@/lib/data";
 
 // Everything is computed on the server from the same functions the agent uses.
 export default function Home() {
@@ -13,6 +13,7 @@ export default function Home() {
     daily: dailyStats(s),
     drops: findDrops(s),
     gaps: findGaps(s).filter((g) => !g.expected),
+    quality: getQuality(),
     days: allDays,
     hourly: aggregate(s, null, 60),
     byDay: Object.fromEntries(allDays.map((d) => [d, aggregate(s, d, 15)])),

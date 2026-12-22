@@ -1,6 +1,7 @@
 // Single access point to the data: the merged series built by scripts/build-data.ts from the case CSVs.
 import raw from "../data/availability.json";
-import type { Series } from "./ingest";
+import quality from "../data/quality.json";
+import type { QualityReport, Series } from "./ingest";
 
 const series = raw as Series;
 
@@ -14,4 +15,9 @@ export const SOURCE = {
 
 export function getSeries(): Series {
   return series;
+}
+
+// Produced by the same pipeline run (scripts/build-data.ts).
+export function getQuality(): QualityReport {
+  return quality as QualityReport;
 }

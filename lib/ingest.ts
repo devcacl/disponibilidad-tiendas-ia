@@ -53,3 +53,29 @@ export function mergeSamples(files: { metric: string; samples: [number, number][
   }
   return { metric: [...metrics][0], stepMs: STEP_MS, start, values };
 }
+
+export type QualityReport = {
+  filesRead: number;
+  filesIgnored: number;
+  cellsRead: number;
+  uniqueSamples: number;
+  overlappingCells: number; // same instant in more than one file, same value
+  conflicts: number; // always 0: merging fails otherwise
+  emptySlots: number; // instants without a sample, kept as null
+  zeros: number;
+};
+
+export function qualityReport(files: { samples: [number, number][] }[], ignored: number, series: Series): QualityReport {
+  const cellsRead = files.reduce((a, f) => a + f.samples.length, 0);
+  const uniqueSamples = series.values.filter((v) => v !== null).length;
+  return {
+    filesRead: files.length,
+    filesIgnored: ignored,
+    cellsRead,
+    uniqueSamples,
+    overlappingCells: cellsRead - uniqueSamples,
+    conflicts: 0,
+    emptySlots: series.values.length - uniqueSamples,
+    zeros: series.values.filter((v) => v === 0).length,
+  };
+}

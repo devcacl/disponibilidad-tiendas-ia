@@ -1,14 +1,18 @@
-// Builds data/availability.json from the folder of CSV exports.
+// Builds data/availability.json and data/quality.json from the folder of CSV exports.
 //   npm run build-data -- "<folder with the CSV files>"
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+// Steps: keep only .csv files -> parse wide rows -> merge on a 10 s grid (fails on conflicts) -> write series and quality report.
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { mergeSamples, parseCsv } from "../lib/ingest";
+import { mergeSamples, parseCsv, qualityReport } from "../lib/ingest";
 
 const dir = process.argv[2];
 if (!dir) throw new Error("Pass the folder with the CSV files");
-const files = readdirSync(dir).filter((f) => f.toLowerCase().endsWith(".csv"));
-const series = mergeSamples(files.map((f) => parseCsv(readFileSync(join(dir, f), "utf8"))));
+const entries = readdirSync(dir);
+const csvs = entries.filter((f) => f.toLowerCase().endsWith(".csv") && statSync(join(dir, f)).isFile());
+const files = csvs.map((f) => parseCsv(readFileSync(join(dir, f), "utf8")));
+const series = mergeSamples(files);
+const quality = qualityReport(files, entries.length - csvs.length, series);
 mkdirSync("data", { recursive: true });
 writeFileSync("data/availability.json", JSON.stringify(series));
-const present = series.values.filter((v) => v !== null).length;
-console.log(`${files.length} files -> ${present} samples, ${series.values.length - present} empty slots, from ${new Date(series.start).toISOString()}`);
+writeFileSync("data/quality.json", JSON.stringify(quality, null, 2) + "\n");
+console.log(quality);

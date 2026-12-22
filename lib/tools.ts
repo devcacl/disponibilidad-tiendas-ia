@@ -3,7 +3,7 @@
 import { z } from "zod";
 import type { Tool } from "./agent";
 import { aggregate, compareSameTime, dailyStats, DROP_RULE, findDrops, findGaps, periodSummary } from "./calculations";
-import { getSeries } from "./data";
+import { getQuality, getSeries } from "./data";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("Local day, YYYY-MM-DD (Bogota time)");
 
@@ -44,6 +44,12 @@ export const tools: Record<string, Tool> = {
     description: "Periods without samples longer than one minute. 'expected' = the nightly monitoring pause.",
     input: z.object({ include_expected: z.boolean().default(false) }),
     run: (a) => findGaps(getSeries()).filter((g) => a.include_expected || !g.expected),
+  },
+  data_quality: {
+    kind: "read",
+    description: "Data quality report from the ingestion pipeline: files read and ignored, overlapping cells merged, conflicts, empty slots and zeros (zeros only appear when monitoring starts at ~06:11 or stops at ~00:06).",
+    input: z.object({}),
+    run: () => getQuality(),
   },
   compare_same_time: {
     kind: "read",
