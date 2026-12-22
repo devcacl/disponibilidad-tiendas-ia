@@ -29,7 +29,7 @@
 - [ ] **R5.** El chat DEBERÁ responder solo con herramientas que usan los mismos cálculos del dashboard, y decir "no tengo ese dato" ante tienda, ciudad o causa. *Check: `npm run eval`.*
 - [ ] **R6.** Los resultados de herramientas DEBERÁN agregarse (minuto, 15 min u hora) para respetar el límite de tamaño. *Check: test de tamaño.*
 - [ ] **R8.** CUANDO la persona toca una métrica, EL SISTEMA DEBERÁ abrir el chat y preguntarle a la IA por esa métrica. *Check: prueba manual en la demo.*
-- [ ] **R9.** CUANDO se pregunta por una caída, EL SISTEMA DEBERÁ poder compararla con el mismo momento de los otros días y presentar cualquier explicación como hipótesis, nunca como causa. *Check: test de `compareSameTime` y caso de evaluación.*
+- [ ] **R9.** CUANDO se pregunta por una caída, EL SISTEMA DEBERÁ poder compararla con el mismo momento de los otros días (ventana de 5 minutos: 2,5 antes y 2,5 después), entregando ya calculados el valor típico, el rango, la desviación y cuántas veces menor es, y presentar cualquier explicación como hipótesis, nunca como causa. *Check: test de `compareSameTime` y caso de evaluación.*
 - [ ] **R10.** Las respuestas del chat DEBERÁN mostrarse como texto plano, sin marcas de markdown. *Check: test.*
 - [ ] **R7.** Desde una caída anormal, la persona DEBERÁ poder proponer una alerta; solo al aprobarla se avisa por Telegram. *Check: test de aprobación.*
 

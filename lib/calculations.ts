@@ -182,7 +182,7 @@ export function compareSameTime(s: Series, day: string, time: string) {
   const [h, m] = time.split(":").map(Number);
   const valueAt = (d: string) => {
     const center = dayStart(d) + (h * 60 + m) * 60_000;
-    const vs = points(s, center - 120_000, center + 120_000).flatMap((p) => (p.v === null ? [] : [p.v]));
+    const vs = points(s, center - 150_000, center + 150_000).flatMap((p) => (p.v === null ? [] : [p.v]));
     return vs.length ? Math.round(vs.reduce((a, x) => a + x, 0) / vs.length) : null;
   };
   const all = days(s).map((d) => ({ day: d, value: valueAt(d) }));
@@ -192,10 +192,18 @@ export function compareSameTime(s: Series, day: string, time: string) {
   return {
     day,
     time,
-    window: "5 minutos: desde 2 minutos antes hasta 2 minutos después",
+    // Explicit window and derived figures, so the model never has to compute them.
+    window: "5 minutos: desde 2,5 minutos antes hasta 2,5 minutos después",
+    windowMinutes: 5,
+    minutesBefore: 2.5,
+    minutesAfter: 2.5,
     value: target, // null = no data at that time
     typicalOtherDays: typical, // median of the other days
     deviationPct: target !== null && typical ? Math.round(((target - typical) / typical) * 1000) / 10 : null,
+    // How many times the typical value is larger than this one (e.g. 2.3 = "2,3 veces menor").
+    timesBelowTypical: target && typical ? Math.round((typical / target) * 10) / 10 : null,
+    minOtherDays: others.length ? others[0] : null,
+    maxOtherDays: others.length ? others[others.length - 1] : null,
     otherDays: all.filter((x) => x.day !== day),
   };
 }

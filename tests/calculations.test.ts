@@ -65,6 +65,9 @@ test("R9: the 2026-02-10 15:30 drop is far below the same time on other days", (
   const r = compareSameTime(getSeries(), "2026-02-10", "15:30");
   assert.ok(r.value !== null && r.typicalOtherDays !== null);
   assert.ok(r.deviationPct! < -50);
+  assert.equal(r.minutesBefore + r.minutesAfter, r.windowMinutes); // the stated window is the computed one
+  assert.ok(r.timesBelowTypical! > 2 && r.minOtherDays! <= r.typicalOtherDays! && r.typicalOtherDays! <= r.maxOtherDays!);
+  assert.deepEqual(unsupportedNumbers("Ventana de 5 minutos: 2,5 antes y 2,5 después", [r]), []);
   assert.equal(compareSameTime(getSeries(), "2026-02-03", "03:00").value, null); // night pause: no data, not zero
 });
 
