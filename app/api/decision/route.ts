@@ -21,11 +21,21 @@ export async function POST(req: Request) {
   if (++rateWindow.uses > 10) return Response.json({ error: "Demasiadas solicitudes." }, { status: 429 });
 
   const { traceId, decision, escalation, proposals } = parsed.data;
-  const [saved, notified] = await Promise.all([
+  const alertRule = proposals.find((p) => p.tool === "propose_alert")?.data as { threshold_pct?: unknown; reference_drop?: unknown } | undefined;
+  const approved = decision === "approved";
+  const [saved, escalated, ruleSent] = await Promise.all([
     recordEvent({ type: "decision", trace_id: traceId, channel: "web", data: { decision, escalation, proposals } }),
-    escalation && decision === "approved"
+    escalation && approved
       ? notifyOwner({ kind: "escalation", title: "Una persona pide ayuda", detail: `${escalation.reason}\n${escalation.summary}\nId ${traceId}` })
       : false,
+    // Approving a rule only notifies the owner; there is no live feed to watch yet, and we say so.
+    alertRule && approved
+      ? notifyOwner({
+          kind: "alert_rule",
+          title: "Regla de alerta aprobada",
+          detail: `Avisar si la visibilidad de tiendas cae ${Number(alertRule.threshold_pct)}% o más en 5 minutos.${alertRule.reference_drop ? ` Referencia: ${String(alertRule.reference_drop).slice(0, 40)}.` : ""} Se activará cuando haya datos en vivo.\nId ${traceId}`,
+        })
+      : false,
   ]);
-  return Response.json({ saved, notified });
+  return Response.json({ saved, notified: Boolean(escalated || ruleSent) });
 }

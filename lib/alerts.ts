@@ -39,8 +39,8 @@ export async function sendTelegram(chat: string, text: string): Promise<boolean>
 }
 
 export async function notifyOwner(a: Alert, now = Date.now()): Promise<boolean> {
-  // Cases for a person always go through; technical alerts are grouped.
-  if (a.kind !== "escalation") {
+  // Decisions a person approved always go through; technical alerts are grouped.
+  if (a.kind !== "escalation" && a.kind !== "alert_rule") {
     if (now - (lastSent.get(a.kind) ?? -Infinity) < QUIET_MS) return false;
     lastSent.set(a.kind, now);
   }

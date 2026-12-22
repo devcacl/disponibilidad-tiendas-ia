@@ -85,3 +85,11 @@ test("the Telegram bot only serves the owner unless opened", () => {
   assert.deepEqual([telegramAllowed("7"), telegramAllowed("8")], [true, false]);
   assert.match(chatText(ok({ unsupportedNumbers: ["9"] })), /no pude confirmar/);
 });
+
+test("R7: an approved alert rule notifies the owner; a rejected one does not", async () => {
+  configure();
+  const base = { traceId: crypto.randomUUID(), escalation: null, proposals: [{ tool: "propose_alert", data: { threshold_pct: 20, reference_drop: "2026-02-10 15:24" } }] };
+  assert.equal((await (await decide(post({ ...base, decision: "approved" }))).json()).notified, true);
+  assert.match(String(sent.find((e) => e.url.includes("telegram"))?.body.text), /cae 20% o más/);
+  assert.equal((await (await decide(post({ ...base, decision: "rejected" }))).json()).notified, false);
+});
