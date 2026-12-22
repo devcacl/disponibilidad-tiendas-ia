@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Chat } from "@/components/Chat";
 import { Dashboard } from "@/components/Dashboard";
 import { aggregate, dailyStats, days, findDrops, findGaps, periodSummary } from "@/lib/calculations";
@@ -22,7 +23,11 @@ export default function Home() {
       <header className="bg-ink text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-4">
           <div className="flex items-center gap-3">
-            <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-brand text-lg font-extrabold">{IDENTITY.name[0]}</span>
+            {IDENTITY.image ? (
+              <Image src={IDENTITY.image} alt={`${IDENTITY.name}, el asistente`} width={48} height={48} className="size-12 rounded-xl bg-white/10 object-contain p-0.5" priority />
+            ) : (
+              <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-brand text-lg font-extrabold">{IDENTITY.name[0]}</span>
+            )}
             <div>
               <h1 className="text-xl font-bold leading-tight">Disponibilidad de tiendas</h1>
               <p className="text-sm text-white/70">{SOURCE.name} · una muestra cada {SOURCE.stepSeconds} s · {SOURCE.timeZone}</p>

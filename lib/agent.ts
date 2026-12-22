@@ -5,7 +5,7 @@ import { IDENTITY } from "./identity";
 import { costUsd, route, type ModelOption } from "./models";
 import { unsupportedNumbers } from "./verify";
 
-export const PROMPT_VERSION = "1.1.0";
+export const PROMPT_VERSION = "1.2.0";
 const LIMITS = {
   steps: 6,
   messages: 7,

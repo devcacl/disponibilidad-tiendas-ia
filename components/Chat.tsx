@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { AgentResult, Message } from "@/lib/agent";
 import { IDENTITY } from "@/lib/identity";
@@ -14,8 +15,7 @@ const usd = (n: number) => `US$${n.toFixed(4)}`;
 
 function Avatar() {
   return IDENTITY.image ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={IDENTITY.image} alt="" className="size-14 object-contain" />
+    <Image src={IDENTITY.image} alt="" width={64} height={64} className="size-16 object-contain" priority />
   ) : (
     <span aria-hidden className="grid size-14 place-items-center rounded-full bg-brand text-xl font-bold text-white">{IDENTITY.name[0]}</span>
   );
