@@ -37,21 +37,20 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-7xl gap-6 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <main className="mx-auto max-w-7xl px-6 py-6">
         <Dashboard data={data} />
-        <aside className="lg:sticky lg:top-6 lg:self-start">
-          <Chat
-            examples={[
-              "¿Qué pasó el 10 de febrero en la tarde?",
-              "¿Qué días tuvieron caídas anormales?",
-              "¿Las caídas de las 22:35 son normales?",
-              "Avísame si vuelve a caer más del 20 %",
-            ]}
-          />
-        </aside>
       </main>
+      {/* Floating assistant, bottom right. */}
+      <Chat
+        examples={[
+          "¿Qué pasó el 10 de febrero en la tarde?",
+          "¿Qué días tuvieron caídas anormales?",
+          "¿Las caídas de las 22:35 son normales?",
+          "Avísame si vuelve a caer más del 20 %",
+        ]}
+      />
 
-      <footer className="mx-auto max-w-7xl px-6 pb-8 text-sm text-muted">
+      <footer className="mx-auto max-w-7xl px-6 pb-28 text-sm text-muted">
         Prototipo para la prueba técnica AI Interns. No es un producto oficial de Rappi. La métrica no incluye tienda, ciudad ni causa.
       </footer>
     </div>

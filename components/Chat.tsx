@@ -13,25 +13,35 @@ const FIELD_LABEL: Record<string, string> = { propose_alert: "Alerta propuesta",
 const label = (key: string) => FIELD_LABEL[key] ?? key.replaceAll("_", " ");
 const usd = (n: number) => `US$${n.toFixed(4)}`;
 
-function Avatar() {
+function Avatar({ size }: { size: number }) {
   return IDENTITY.image ? (
-    <Image src={IDENTITY.image} alt="" width={64} height={64} className="size-16 object-contain" priority />
+    <Image src={IDENTITY.image} alt="" width={size} height={size} style={{ width: size, height: size }} className="object-contain" priority />
   ) : (
-    <span aria-hidden className="grid size-14 place-items-center rounded-full bg-brand text-xl font-bold text-white">{IDENTITY.name[0]}</span>
+    <span aria-hidden style={{ width: size, height: size }} className="grid place-items-center rounded-full bg-brand font-bold text-white">{IDENTITY.name[0]}</span>
   );
 }
 
 export function Chat({ examples }: { examples: string[] }) {
+  const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [deep, setDeep] = useState(false);
   const loading = turns.at(-1)?.result === null;
   const done = turns.flatMap((t) => (t.result ? [t.result] : []));
+  const scroller = useRef<HTMLDivElement>(null);
 
-  // The dashboard can hand a question to the chat (e.g. "Avísame si se repite").
+  // Like a messaging app: always show the latest message.
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
+  }, [turns, open]);
+
+  // The dashboard can hand a question to the chat (e.g. "Avísame si se repite"); it opens the panel.
   const sendRef = useRef<(q: string) => void>(() => {});
   useEffect(() => {
-    const onAsk = (e: Event) => sendRef.current((e as CustomEvent<string>).detail);
+    const onAsk = (e: Event) => {
+      setOpen(true);
+      sendRef.current((e as CustomEvent<string>).detail);
+    };
     window.addEventListener("assistant:ask", onAsk);
     return () => window.removeEventListener("assistant:ask", onAsk);
   }, []);
@@ -86,91 +96,112 @@ export function Chat({ examples }: { examples: string[] }) {
   }
 
   return (
-    <section aria-label={`Chat con ${IDENTITY.name}`} className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 text-lg text-ink">
-      <header className="flex items-center gap-3">
-        <Avatar />
-        <div>
-          <h2 className="text-xl font-bold">{IDENTITY.name}</h2>
-          <p className="text-base text-muted">{IDENTITY.tagline}</p>
-        </div>
-      </header>
+    <>
+      {open && (
+        <section
+          aria-label={`Chat con ${IDENTITY.name}`}
+          className="fixed inset-x-3 bottom-24 z-50 flex max-h-[min(640px,calc(100dvh-7rem))] flex-col overflow-hidden rounded-3xl border border-line bg-white text-ink shadow-2xl sm:inset-x-auto sm:right-6 sm:w-[420px]"
+        >
+          <header className="flex items-center gap-3 bg-ink px-4 py-3 text-white">
+            <span className="rounded-full bg-white p-0.5"><Avatar size={40} /></span>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-bold leading-tight">{IDENTITY.name}</h2>
+              <p className="truncate text-sm text-white/70">{loading ? "Consultando los datos…" : IDENTITY.tagline}</p>
+            </div>
+            <button onClick={() => setOpen(false)} aria-label="Cerrar chat" className="grid size-9 place-items-center rounded-full text-xl hover:bg-white/10">×</button>
+          </header>
 
-      {turns.length === 0 && (
-        <div className="flex flex-wrap gap-2">
-          {examples.map((e) => (
-            <button key={e} onClick={() => send(e)} className="rounded-full border border-line px-4 py-2 text-base hover:bg-canvas">
-              {e}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div aria-live="polite" className="flex flex-col gap-4">
-        {turns.map(({ question, result, decisionNote }, i) => (
-          <article key={i} className="flex flex-col gap-2">
-            <p className="self-end rounded-2xl bg-brand px-4 py-2 text-white">{question}</p>
-            {!result && <p className="text-muted">{IDENTITY.name} está consultando los datos…</p>}
-            {result && !result.ok && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-800">{result.error}</p>}
-            {result?.ok && (
+          <div ref={scroller} aria-live="polite" className="no-scrollbar flex min-h-[260px] flex-1 flex-col gap-3 overflow-y-auto bg-canvas px-4 py-4">
+            {turns.length === 0 && (
               <>
-                <p className="whitespace-pre-wrap">{result.text}</p>
-                {result.trace.unsupportedNumbers.length > 0 && (
-                  <p className="rounded-xl bg-amber-50 p-3 text-base text-amber-900">
-                    No pude confirmar estas cifras con los datos: {result.trace.unsupportedNumbers.join(", ")}. Revísalas antes de usarlas.
-                  </p>
-                )}
-                {(result.proposals.length > 0 || result.escalation) && (
-                  <div className="rounded-xl border border-brand p-3 text-base">
-                    <p className="font-semibold">{result.escalation ? "Pasar a una persona" : "Acción propuesta"}</p>
-                    {result.escalation && <p>{result.escalation.reason}: {result.escalation.summary}</p>}
-                    {result.proposals.map((p, j) => (
-                      <p key={j}>{label(p.tool)}: {Object.entries((p.data ?? {}) as object).map(([k, v]) => `${label(k)} ${v}`).join(", ")}</p>
-                    ))}
-                    {decisionNote ? (
-                      <p className="mt-2 text-muted">{decisionNote}</p>
-                    ) : (
-                      <div className="mt-2 flex gap-2">
-                        <button onClick={() => decide(i, "approved")} className="rounded-lg bg-brand px-4 py-2 text-white">Aprobar</button>
-                        <button onClick={() => decide(i, "rejected")} className="rounded-lg border border-line px-4 py-2">Rechazar</button>
+                <p className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-4 py-2 shadow-sm">
+                  ¡Hola! Soy {IDENTITY.name}. Pregúntame sobre la disponibilidad de tiendas y te respondo con los datos del dashboard.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {examples.map((e) => (
+                    <button key={e} onClick={() => send(e)} className="rounded-full border border-brand/40 bg-white px-3 py-1.5 text-sm text-brand-dark hover:bg-brand-soft">
+                      {e}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {turns.map(({ question, result, decisionNote }, i) => (
+              <article key={i} className="flex flex-col gap-2">
+                <p className="max-w-[85%] self-end rounded-2xl rounded-tr-sm bg-brand px-4 py-2 text-white shadow-sm">{question}</p>
+                {!result && <p className="max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-4 py-2 text-muted shadow-sm">Escribiendo…</p>}
+                {result && !result.ok && <p role="alert" className="max-w-[85%] rounded-2xl rounded-tl-sm bg-red-50 px-4 py-2 text-red-800">{result.error}</p>}
+                {result?.ok && (
+                  <div className="flex max-w-[92%] flex-col gap-2 rounded-2xl rounded-tl-sm bg-white px-4 py-3 shadow-sm">
+                    <p className="whitespace-pre-wrap">{result.text}</p>
+                    {result.trace.unsupportedNumbers.length > 0 && (
+                      <p className="rounded-xl bg-amber-50 p-2 text-sm text-amber-900">
+                        No pude confirmar estas cifras con los datos: {result.trace.unsupportedNumbers.join(", ")}. Revísalas antes de usarlas.
+                      </p>
+                    )}
+                    {(result.proposals.length > 0 || result.escalation) && (
+                      <div className="rounded-xl border border-brand/50 p-3 text-sm">
+                        <p className="font-semibold">{result.escalation ? "Pasar a una persona" : "Acción propuesta"}</p>
+                        {result.escalation && <p>{result.escalation.reason}: {result.escalation.summary}</p>}
+                        {result.proposals.map((p, j) => (
+                          <p key={j}>{label(p.tool)}: {Object.entries((p.data ?? {}) as object).map(([k, v]) => `${label(k)} ${v}`).join(", ")}</p>
+                        ))}
+                        {decisionNote ? (
+                          <p className="mt-2 text-muted">{decisionNote}</p>
+                        ) : (
+                          <div className="mt-2 flex gap-2">
+                            <button onClick={() => decide(i, "approved")} className="rounded-lg bg-brand px-3 py-1.5 font-semibold text-white hover:bg-brand-dark">Aprobar</button>
+                            <button onClick={() => decide(i, "rejected")} className="rounded-lg border border-line px-3 py-1.5">Rechazar</button>
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
                 )}
-              </>
-            )}
-            {result?.trace && (
-              <details className="text-base text-muted">
-                <summary className="cursor-pointer">Ver de dónde sale</summary>
-                <ul className="mt-1 list-disc pl-6">
-                  {result.trace.steps.map((s, j) => (
-                    <li key={j}>{s.tool} {JSON.stringify(s.args)} · {s.ms} ms · {s.ok ? "bien" : "falló"}</li>
-                  ))}
-                  {result.trace.failedAttempts.map((f, j) => <li key={`f${j}`}>{f.role} no respondió: {f.reason}</li>)}
-                  <li>{result.trace.role ?? "Ningún modelo respondió"} · {(result.trace.ms / 1000).toFixed(1)} s · {usd(result.trace.costUsd)} estimados</li>
-                  <li className="break-all">Id {result.trace.id}</li>
-                </ul>
-              </details>
-            )}
-          </article>
-        ))}
-      </div>
+                {result?.trace && (
+                  <details className="max-w-[92%] text-xs text-muted">
+                    <summary className="cursor-pointer">Ver de dónde sale</summary>
+                    <ul className="mt-1 list-disc pl-5">
+                      {result.trace.steps.map((s, j) => (
+                        <li key={j}>{s.tool} {JSON.stringify(s.args)} · {s.ms} ms · {s.ok ? "bien" : "falló"}</li>
+                      ))}
+                      {result.trace.failedAttempts.map((f, j) => <li key={`f${j}`}>{f.role} no respondió: {f.reason}</li>)}
+                      <li>{result.trace.role ?? "Ningún modelo respondió"} · {(result.trace.ms / 1000).toFixed(1)} s · {usd(result.trace.costUsd)} estimados</li>
+                      <li className="break-all">Id {result.trace.id}</li>
+                    </ul>
+                  </details>
+                )}
+              </article>
+            ))}
+          </div>
 
-      <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex flex-col gap-2">
-        <div className="flex gap-2">
-          <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={2000} aria-label="Tu pregunta" placeholder="Pregunta sobre los datos" className="min-w-0 flex-1 rounded-lg border border-line px-4 py-3" />
-          <button disabled={loading || !input.trim()} className="rounded-lg bg-brand px-5 text-white disabled:opacity-50">Enviar</button>
-        </div>
-        <label className="flex items-center gap-2 text-base">
-          <input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} /> Analizar a fondo
-        </label>
-      </form>
-
-      {done.length > 0 && (
-        <p className="border-t border-line pt-3 text-base text-muted">
-          Esta sesión: {done.length} {done.length === 1 ? "pregunta" : "preguntas"} · {usd(done.reduce((s, r) => s + (r.trace?.costUsd ?? 0), 0))} estimados ·{" "}
-          {done.filter((r) => r.ok && r.trace.unsupportedNumbers.length === 0).length} sin cifras por revisar · {done.filter((r) => r.ok && r.escalation).length} escaladas
-        </p>
+          <form onSubmit={(e) => { e.preventDefault(); send(input); }} className="flex flex-col gap-2 border-t border-line bg-white px-3 py-3">
+            <div className="flex gap-2">
+              <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={2000} aria-label="Tu pregunta" placeholder="Escribe tu pregunta…" className="min-w-0 flex-1 rounded-full border border-line bg-canvas px-4 py-2.5 outline-none focus:border-brand" />
+              <button disabled={loading || !input.trim()} aria-label="Enviar" className="grid size-11 place-items-center rounded-full bg-brand text-lg text-white disabled:opacity-40">➤</button>
+            </div>
+            <div className="flex items-center justify-between px-1 text-xs text-muted">
+              <label className="flex items-center gap-1.5">
+                <input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} /> Analizar a fondo
+              </label>
+              {done.length > 0 && <span>{done.length} {done.length === 1 ? "pregunta" : "preguntas"} · {usd(done.reduce((s, r) => s + (r.trace?.costUsd ?? 0), 0))}</span>}
+            </div>
+          </form>
+        </section>
       )}
-    </section>
+
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-label={open ? `Cerrar chat con ${IDENTITY.name}` : `Abrir chat con ${IDENTITY.name}`}
+        aria-expanded={open}
+        className="fixed bottom-5 right-5 z-50 grid size-16 place-items-center rounded-full bg-white shadow-xl ring-4 ring-brand transition hover:scale-105 sm:right-6"
+      >
+        {open ? <span className="text-3xl text-brand-dark">×</span> : <Avatar size={52} />}
+        {!open && turns.length === 0 && (
+          <span className="absolute -top-1 -left-1 rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white">Pregúntame</span>
+        )}
+      </button>
+    </>
   );
 }
