@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rappid · Presentación</title>
+<style>
+  :root { --brand:#ff441f; --brand-dark:#d9361a; --soft:#fff1ec; --ink:#1d1d2b; --muted:#6b6b7b; --line:#ececf1; --canvas:#f7f7fa; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: var(--ink); color: var(--ink); overflow: hidden; }
+  .deck { height: 100dvh; display: grid; place-items: center; padding: 2vmin; }
+  .slide { display: none; width: min(1200px, 96vw); height: min(675px, 88dvh); background: #fff; border-radius: 28px; padding: clamp(24px, 5vmin, 64px); position: relative; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.35); flex-direction: column; gap: 2.4vmin; }
+  .slide.on { display: flex; animation: in .35s ease-out; }
+  @keyframes in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .dark { background: var(--ink); color: #fff; }
+  .brandbg { background: linear-gradient(135deg, var(--brand) 0%, #ff7a1a 100%); color: #fff; }
+  .kicker { font-size: clamp(13px, 1.6vmin, 16px); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); }
+  .dark .kicker, .brandbg .kicker { color: #ffd2c4; }
+  h1 { font-size: clamp(34px, 6.4vmin, 68px); line-height: 1.05; letter-spacing: -.02em; }
+  h2 { font-size: clamp(28px, 4.8vmin, 50px); line-height: 1.1; letter-spacing: -.01em; }
+  p, li { font-size: clamp(17px, 2.5vmin, 25px); line-height: 1.4; }
+  .muted { color: var(--muted); } .dark .muted, .brandbg .muted { color: rgba(255,255,255,.78); }
+  .row { display: flex; gap: 3vmin; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 2.2vmin; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.2vmin; }
+  .card { background: var(--canvas); border-radius: 20px; padding: 2.4vmin 2.6vmin; }
+  .card.hot { background: var(--soft); border: 2px solid var(--brand); }
+  .dark .card { background: rgba(255,255,255,.08); }
+  .big { font-size: clamp(30px, 5.6vmin, 60px); font-weight: 800; letter-spacing: -.02em; }
+  .brand { color: var(--brand); } .dark .brand { color: #ff7a5c; }
+  .tag { display: inline-block; font-size: clamp(12px, 1.6vmin, 15px); font-weight: 700; padding: .3em .8em; border-radius: 999px; background: var(--soft); color: var(--brand-dark); }
+  ul.clean { list-style: none; padding: 0; display: grid; gap: 1.4vmin; }
+  ul.clean li::before { content: "●"; color: var(--brand); margin-right: .6em; font-size: .7em; vertical-align: middle; }
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.4vmin; align-items: stretch; }
+  .step { background: var(--canvas); border-radius: 18px; padding: 2vmin; position: relative; }
+  .step b { display: block; font-size: clamp(16px, 2.2vmin, 22px); margin-bottom: .4em; }
+  .step span { font-size: clamp(13px, 1.8vmin, 17px); color: var(--muted); line-height: 1.35; display: block; }
+  .step:not(:last-child)::after { content: "→"; position: absolute; right: -1.3vmin; top: 50%; transform: translate(50%, -50%); color: var(--brand); font-weight: 800; font-size: 2.6vmin; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 1.1vmin 1.2vmin; font-size: clamp(14px, 2vmin, 20px); border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  .foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; font-size: clamp(12px, 1.6vmin, 15px); color: var(--muted); }
+  .dark .foot, .brandbg .foot { color: rgba(255,255,255,.7); }
+  .mascot { height: min(46vmin, 420px); filter: drop-shadow(0 18px 30px rgba(0,0,0,.25)); }
+  .logo { width: 7vmin; max-width: 64px; border-radius: 16px; }
+  .bar { position: fixed; left: 0; bottom: 0; height: 5px; background: var(--brand); transition: width .3s; }
+  .nav { position: fixed; right: 18px; bottom: 16px; display: flex; gap: 8px; align-items: center; color: #fff; font-size: 14px; }
+  .nav button { all: unset; cursor: pointer; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); font-size: 20px; }
+  .nav button:hover { background: var(--brand); }
+  a { color: inherit; }
+  .chart { display: flex; align-items: flex-end; gap: .6vmin; height: 22vmin; }
+  .chart i { flex: 1; background: #d9d9e3; border-radius: 6px 6px 0 0; }
+  .chart i.low { background: var(--brand); }
+  @media (max-width: 760px) { .grid2, .grid3, .flow { grid-template-columns: 1fr; } .step::after { display: none; } .slide { height: auto; min-height: 88dvh; overflow-y: auto; } body { overflow: auto; } }
+</style>
+</head>
+<body>
+<main class="deck">
+
+  <!-- 1. Portada -->
+  <section class="slide on dark">
+    <div class="row" style="justify-content: space-between; flex: 1;">
+      <div style="display: grid; gap: 2.6vmin; max-width: 60%;">
+        <span class="kicker">Prueba técnica · AI Interns</span>
+        <h1>Disponibilidad de tiendas, <span class="brand">explicada en segundos</span></h1>
+        <p class="muted">Un dashboard y un asistente de IA, Rappid, que responden con los datos y dicen cuando no saben.</p>
+        <p class="muted" style="font-size: clamp(14px,2vmin,19px);">disponibilidad-tiendas-ia.vercel.app · github.com/devcacl/disponibilidad-tiendas-ia</p>
+      </div>
+      <img class="mascot" src="mascota.png" alt="Rappid, el asistente">
+    </div>
+    <div class="foot"><span>Camilo · 22 de diciembre de 2026</span><span>→ para avanzar</span></div>
+  </section>
+
+  <!-- 2. Problema -->
+  <section class="slide">
+    <span class="kicker">El problema</span>
+    <h2>Llegaron 201 archivos que nadie puede leer a simple vista</h2>
+    <div class="grid3" style="margin-top: 1vmin;">
+      <div class="card"><div class="big">201</div><p class="muted">archivos CSV, una columna cada 10 segundos</p></div>
+      <div class="card"><div class="big">11 días</div><p class="muted">del 1 al 11 de febrero de 2026, hora de Bogotá</p></div>
+      <div class="card"><div class="big">1 métrica</div><p class="muted">tiendas visibles según el monitoreo</p></div>
+    </div>
+    <div class="card hot"><p><b>La pregunta de operaciones:</b> ¿cuándo cayó la visibilidad de tiendas, y fue algo normal o un incidente que hay que investigar?</p></div>
+    <div class="foot"><span>Usuario: la persona que vigila la disponibilidad</span><span>2</span></div>
+  </section>
+
+  <!-- 3. Qué construí -->
+  <section class="slide">
+    <span class="kicker">La solución</span>
+    <h2>Un tablero para ver y un asistente para preguntar</h2>
+    <div class="grid2">
+      <div class="card">
+        <span class="tag">Dashboard</span>
+        <ul class="clean" style="margin-top: 1.6vmin;">
+          <li>El hallazgo principal, arriba y en una frase</li>
+          <li>4 métricas que, al tocarlas, le preguntan a la IA</li>
+          <li>Gráfico por día, con cortes donde no hay datos</li>
+          <li>Caídas separadas en <b>anormales</b> y <b>recurrentes</b></li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">Rappid, el asistente</span>
+        <ul class="clean" style="margin-top: 1.6vmin;">
+          <li>Responde en español claro, con cifras de los datos</li>
+          <li>Muestra “de dónde sale” cada respuesta y cuánto costó</li>
+          <li>Dice “no tengo ese dato” en vez de inventar</li>
+          <li>Propone alertas; una persona las aprueba y llegan a Telegram</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot"><span>Rappid = rabbit + rápido: lee los datos rápido, sin perder precisión</span><span>3</span></div>
+  </section>
+
+  <!-- 4. Hallazgo principal -->
+  <section class="slide dark">
+    <span class="kicker">Lo que encontramos</span>
+    <h2>10 de febrero, 15:15 a 16:45: la visibilidad cayó <span class="brand">57 %</span> en plena hora pico</h2>
+    <div class="chart" aria-label="Visibilidad cada 15 minutos el 10 de febrero, de 14:30 a 18:30">
+      <i style="height:97%"></i><i style="height:98%"></i><i style="height:100%"></i><i style="height:88%"></i><i class="low" style="height:33%"></i><i class="low" style="height:41%"></i><i class="low" style="height:39%"></i><i class="low" style="height:33%"></i><i class="low" style="height:64%"></i><i style="height:100%"></i><i style="height:99%"></i><i style="height:99%"></i><i style="height:99%"></i><i style="height:98%"></i><i style="height:96%"></i><i style="height:96%"></i><i style="height:95%"></i>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="big">−57 %</div><p class="muted">frente a la misma hora de los otros días</p></div>
+      <div class="card"><div class="big">~1 h 20</div><p class="muted">hasta volver a lo normal (17:30: +1,7 %)</p></div>
+      <div class="card"><div class="big">5,8 → 1,7 M</div><p class="muted">tiendas visibles, en la peor parte</p></div>
+    </div>
+    <div class="foot"><span>Los datos muestran qué pasó y cuándo. No dicen por qué.</span><span>4</span></div>
+  </section>
+
+  <!-- 5. Más hallazgos -->
+  <section class="slide">
+    <span class="kicker">Más hallazgos</span>
+    <h2>Los datos tienen un ritmo muy estable, y eso ayuda a ver lo raro</h2>
+    <div class="grid2">
+      <div class="card"><p><b>Mañanas idénticas.</b> Todos los días se pasa de 1 millón a las 09:15 y de la mitad del pico hacia las 11:15. El pico llega entre 15:00 y 16:00.</p></div>
+      <div class="card"><p><b>Caídas que se repiten.</b> A las 22:05 y 22:35, 10 de 11 noches, baja ~12,5 %. Parece un cierre programado <span class="muted">(hipótesis)</span>: se muestra aparte, no como alarma.</p></div>
+      <div class="card hot"><p><b>8 de febrero, doble señal.</b> Caída de 40 % a las 18:30 y, justo después, el monitoreo dejó de registrar de 19:15 a 19:45. Vale la pena revisarlo.</p></div>
+      <div class="card"><p><b>Los únicos ceros</b> aparecen al encender (06:11) o apagar (00:06) el monitoreo. No son caídas: por eso “sin datos” nunca se muestra como cero.</p></div>
+    </div>
+    <div class="foot"><span>10 caídas anormales y 14 recurrentes en 11 días</span><span>5</span></div>
+  </section>
+
+  <!-- 6. Pipeline -->
+  <section class="slide">
+    <span class="kicker">Cómo se preparan los datos</span>
+    <h2>Un pipeline simple, probado y que no inventa nada</h2>
+    <div class="flow">
+      <div class="step"><b>1. Leer</b><span>Solo archivos .csv; ignora la carpeta del sistema</span></div>
+      <div class="step"><b>2. Ordenar</b><span>De “una columna por instante” a una lista de (hora, valor) en hora de Bogotá</span></div>
+      <div class="step"><b>3. Unir</b><span>201 archivos solapados en una sola serie; si un instante trae dos valores distintos, se detiene</span></div>
+      <div class="step"><b>4. Marcar huecos</b><span>Lo que falta queda “sin datos”, nunca cero</span></div>
+      <div class="step"><b>5. Calcular</b><span>Picos, caídas, cobertura y comparación con la misma hora</span></div>
+    </div>
+    <div class="grid3">
+      <div class="card"><div class="big">69.128</div><p class="muted">celdas leídas</p></div>
+      <div class="card"><div class="big">1.987</div><p class="muted">repetidas entre archivos, unidas</p></div>
+      <div class="card"><div class="big">0</div><p class="muted">valores en conflicto</p></div>
+    </div>
+    <div class="foot"><span>No quitamos “atípicos”: las caídas son justo la señal que buscamos</span><span>6</span></div>
+  </section>
+
+  <!-- 7. Cómo responde sin inventar -->
+  <section class="slide">
+    <span class="kicker">Cómo responde Rappid</span>
+    <h2>La IA elige qué consultar. El código hace las cuentas.</h2>
+    <div class="flow" style="grid-template-columns: repeat(4, 1fr);">
+      <div class="step"><b>Pregunta</b><span>“¿Lo del 10 de febrero fue normal?”</span></div>
+      <div class="step"><b>Elige herramienta</b><span>Compara esa hora con los otros días</span></div>
+      <div class="step"><b>El código calcula</b><span>Las mismas funciones que usa el tablero</span></div>
+      <div class="step"><b>Se verifica</b><span>Cada cifra de la respuesta debe salir de los datos; si no, se marca</span></div>
+    </div>
+    <div class="grid3">
+      <div class="card"><p><b>No sabe → lo dice.</b> Tienda, ciudad o causa no están en los datos.</p></div>
+      <div class="card"><p><b>Nada se ejecuta solo.</b> Una alerta se propone y una persona la aprueba.</p></div>
+      <div class="card"><p><b>Si un modelo falla,</b> responde otro, y me llega un aviso.</p></div>
+    </div>
+    <div class="foot"><span>Las mismas herramientas sirven al chat, a Telegram y a otros asistentes (MCP)</span><span>7</span></div>
+  </section>
+
+  <!-- 8. IA usada -->
+  <section class="slide">
+    <span class="kicker">Qué IA usé, cómo y por qué</span>
+    <h2>Cada herramienta tiene un trabajo y una razón</h2>
+    <table>
+      <tr><th>Herramienta</th><th>Para qué</th><th>Por qué</th></tr>
+      <tr><td><b>Claude Code</b><br><span class="muted">modelo Claude Opus 5.5</span></td><td>Mi equipo de desarrollo: perfilar datos, escribir código y pruebas</td><td>Yo planifiqué y decidí; la IA ejecutó, propuso opciones y yo revisé cada resultado</td></tr>
+      <tr><td><b>Claude Sonnet 5.6</b></td><td>Rappid en el día a día</td><td>Buena calidad por costo y sigue bien las reglas</td></tr>
+      <tr><td><b>Claude Opus 5.6</b></td><td>“Analizar a fondo” y respaldo</td><td>Más capaz para análisis largos</td></tr>
+      <tr><td><b>ChatGPT</b></td><td>La imagen de Rappid</td><td>Rápido para una mascota propia</td></tr>
+    </table>
+    <div class="foot"><span>La IA aceleró el trabajo; la dirección y las decisiones fueron mías</span><span>8</span></div>
+  </section>
+
+  <!-- 9. Mi rol -->
+  <section class="slide">
+    <span class="kicker">Mi rol</span>
+    <h2>Yo dirigí. La IA ejecutó.</h2>
+    <div class="grid2">
+      <div class="card hot">
+        <span class="tag">Lo que hice yo</span>
+        <ul class="clean" style="margin-top: 1.6vmin;">
+          <li><b>Planifiqué:</b> spec con requisitos y pruebas antes de escribir código</li>
+          <li><b>Escribí el prompt</b> con las reglas de trabajo: nada sin evidencia, nada sin mi aprobación</li>
+          <li><b>Tomé las decisiones:</b> qué construir, qué dejar fuera y por qué</li>
+          <li><b>Puse las ideas:</b> Rappid, su nombre y su imagen; tarjetas que preguntan a la IA; chat flotante; reporte de calidad</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="tag">Cómo lo controlé</span>
+        <ul class="clean" style="margin-top: 1.6vmin;">
+          <li>Cada paso con evidencia: pruebas, evaluación y cifras recalculadas</li>
+          <li>Pedí opciones con pros y contras, y elegí</li>
+          <li>Corregí lo que no me convencía: diseño, textos, historial</li>
+          <li>Commits pequeños y CI en verde antes de publicar</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot"><span>Creatividad y criterio humanos; velocidad de la IA</span><span>9</span></div>
+  </section>
+
+  <!-- 10. Medido -->
+  <section class="slide brandbg">
+    <span class="kicker">Medido, no prometido</span>
+    <h2>Probado con casos difíciles a propósito</h2>
+    <div class="grid3">
+      <div class="card" style="background: rgba(255,255,255,.16);"><div class="big">8 de 9</div><p class="muted">casos de evaluación: dato faltante, causa imposible, manipulación, fuera de tema…</p></div>
+      <div class="card" style="background: rgba(255,255,255,.16);"><div class="big">~1,4 ¢</div><p class="muted">de dólar por pregunta (unos US$14 por mil)</p></div>
+      <div class="card" style="background: rgba(255,255,255,.16);"><div class="big">33</div><p class="muted">pruebas automáticas en cada cambio, en GitHub</p></div>
+    </div>
+    <p>El caso que falla: a veces el modelo calcula un número por su cuenta y <b>el verificador lo marca</b>. Preferí dejarlo visible antes que aflojar la regla.</p>
+    <div class="foot"><span>Costos estimados a precio de lista</span><span>10</span></div>
+  </section>
+
+  <!-- 11. Límites y siguiente paso -->
+  <section class="slide">
+    <span class="kicker">Honesto sobre los límites</span>
+    <h2>Lo que no hace todavía, y lo que sigue</h2>
+    <div class="grid2">
+      <div class="card">
+        <span class="tag">Límites</span>
+        <ul class="clean" style="margin-top: 1.6vmin;">
+          <li>Sin tienda, ciudad ni causa: no vienen en los datos</li>
+          <li>Datos históricos: las alertas aprobadas no vigilan en vivo</li>
+          <li>El verificador avisa, no prueba que la cifra se use bien</li>
+        </ul>
+      </div>
+      <div class="card hot">
+        <span class="tag">Siguiente paso</span>
+        <ul class="clean" style="margin-top: 1.6vmin;">
+          <li>Conectar la fuente en vivo y activar las alertas</li>
+          <li><b>n8n</b> para programar el pipeline y disparar las alertas automáticamente</li>
+          <li>Subir archivos nuevos desde la web (la carga ya está separada y probada)</li>
+          <li>Sumar tienda y ciudad para saber dónde pasó</li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot"><span>Decidí no predecir: 10 días no alcanzan para validar un pronóstico</span><span>11</span></div>
+  </section>
+
+  <!-- 12. Cierre -->
+  <section class="slide dark">
+    <div class="row" style="justify-content: space-between; flex: 1;">
+      <div style="display: grid; gap: 2.4vmin; max-width: 62%;">
+        <span class="kicker">Gracias</span>
+        <h1>¿Preguntas? <span class="brand">Pregúntenle también a Rappid.</span></h1>
+        <p class="muted">App: disponibilidad-tiendas-ia.vercel.app</p>
+        <p class="muted">Código: github.com/devcacl/disponibilidad-tiendas-ia</p>
+      </div>
+      <img class="mascot" src="mascota.png" alt="">
+    </div>
+    <div class="foot"><span>Prototipo para la prueba técnica. No es un producto oficial de Rappi.</span><span>12</span></div>
+  </section>
+
+</main>
+<div class="bar" id="bar"></div>
+<nav class="nav" aria-label="Navegación de la presentación">
+  <button id="prev" aria-label="Anterior">‹</button>
+  <span id="count"></span>
+  <button id="next" aria-label="Siguiente">›</button>
+</nav>
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  let i = Math.max(0, Math.min(slides.length - 1, Number(location.hash.slice(1)) - 1 || 0));
+  const show = (n) => {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle("on", k === i));
+    document.getElementById("bar").style.width = `${((i + 1) / slides.length) * 100}%`;
+    document.getElementById("count").textContent = `${i + 1} / ${slides.length}`;
+    history.replaceState(null, "", `#${i + 1}`);
+  };
+  document.getElementById("prev").onclick = () => show(i - 1);
+  document.getElementById("next").onclick = () => show(i + 1);
+  addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    if (e.key === "f") document.documentElement.requestFullscreen?.();
+  });
+  show(i);
+</script>
+</body>
+</html>
