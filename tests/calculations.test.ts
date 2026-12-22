@@ -70,4 +70,5 @@ test("R9: the 2026-02-10 15:30 drop is far below the same time on other days", (
 
 test("R10: removes markdown marks and keeps the words", () => {
   assert.equal(toPlainText("Son **recurrentes**.\n- uno\n## Título"), "Son recurrentes.\n• uno\nTítulo");
+  assert.equal(toPlainText("Estaba *56,7 % por debajo* de lo típico; 2 * 3"), "Estaba 56,7 % por debajo de lo típico; 2 * 3");
 });

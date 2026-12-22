@@ -192,6 +192,7 @@ export function compareSameTime(s: Series, day: string, time: string) {
   return {
     day,
     time,
+    window: "5 minutos: desde 2 minutos antes hasta 2 minutos después",
     value: target, // null = no data at that time
     typicalOtherDays: typical, // median of the other days
     deviationPct: target !== null && typical ? Math.round(((target - typical) / typical) * 1000) / 10 : null,
