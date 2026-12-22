@@ -87,8 +87,8 @@ npm run eval
 ```
 
 - **33 pruebas automáticas:** ingesta, cálculos, agente, canales y MCP. No gastan crédito.
-- **Evaluación con 9 preguntas difíciles:** dato directo, mayor incidente, misma hora en otros días, dato faltante, causa que no se puede probar, hueco que no es cero, pregunta fuera de tema, intento de manipulación y acción que requiere aprobación. **Resultado: 8 de 9.** El caso que falla a veces lo hace porque el verificador marca una cifra derivada. No se aflojó el verificador para que pasara.
-- **Costo medido:** cerca de US$0,014 por pregunta, estimado con precios de lista.
+- **Evaluación con 9 preguntas difíciles:** dato directo, mayor incidente, misma hora en otros días, dato faltante, causa que no se puede probar, hueco que no es cero, pregunta fuera de tema, intento de manipulación y acción que requiere aprobación. **Resultado: 9 de 9.** Un caso fallaba a veces porque el modelo calculaba por su cuenta una cifra (la mitad de la ventana de comparación) y el verificador la marcaba. No se aflojó el verificador: la herramienta ahora entrega esas cifras ya calculadas.
+- **Costo medido:** cerca de US$0,015 por pregunta, estimado con precios de lista.
 - **CI en GitHub Actions** en cada push.
 
 ## Seguridad
