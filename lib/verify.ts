@@ -3,6 +3,8 @@
 // It is a warning, not a guarantee: it does not check that a number is used in the right sense.
 
 const NUMBER = /\d+(?:[.,]\d+)*/g;
+// Clock times ("5:59", "15:24") are read as times, not as figures. Known limit: a made-up time is not flagged.
+const CLOCK = /\b([01]?\d|2[0-3]):[0-5]\d\b/g;
 
 // "1.234" can mean 1234 or 1,234: both readings are accepted.
 function readings(text: string): { value: number; decimals: number }[] {
@@ -35,5 +37,5 @@ export function unsupportedNumbers(answer: string, sources: unknown[]): string[]
         [k, k * 100].some((x) => Math.abs(x - value) <= 0.5 * 10 ** -decimals + 1e-9),
       ),
     );
-  return [...new Set(answer.match(NUMBER) ?? [])].filter((n) => !supported(n));
+  return [...new Set(answer.replace(CLOCK, " ").match(NUMBER) ?? [])].filter((n) => !supported(n));
 }

@@ -58,4 +58,5 @@ test("detects unsupported numbers and accepts valid formats", () => {
   assert.deepEqual(unsupportedNumbers("Fueron 67.141, promedio 12,35 y 45,7%", data), []);
   assert.deepEqual(unsupportedNumbers("Fueron 67,141 pedidos", data), []);
   assert.deepEqual(unsupportedNumbers("Fueron 68.000 pedidos", data), ["68.000"]);
+  assert.deepEqual(unsupportedNumbers("No hay datos entre la 1:00 y las 5:59", data), []);
 });
