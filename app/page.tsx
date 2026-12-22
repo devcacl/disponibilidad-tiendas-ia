@@ -1,21 +1,54 @@
 import { Chat } from "@/components/Chat";
-import { peakHour, totalOrders } from "@/lib/calculations";
-import { getSales, SOURCE } from "@/lib/data";
+import { Dashboard } from "@/components/Dashboard";
+import { aggregate, dailyStats, days, findDrops, findGaps, periodSummary } from "@/lib/calculations";
+import { getSeries, SOURCE } from "@/lib/data";
+import { IDENTITY } from "@/lib/identity";
 
-export default async function Home() {
-  const sales = await getSales();
-  const peak = peakHour(sales, "Bogota");
+// Everything is computed on the server from the same functions the agent uses.
+export default function Home() {
+  const s = getSeries();
+  const allDays = days(s);
+  const data = {
+    summary: periodSummary(s),
+    daily: dailyStats(s),
+    drops: findDrops(s),
+    gaps: findGaps(s).filter((g) => !g.expected),
+    days: allDays,
+    hourly: aggregate(s, null, 60),
+    byDay: Object.fromEntries(allDays.map((d) => [d, aggregate(s, d, 15)])),
+  };
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-6 bg-slate-50 p-6 text-slate-900">
-      <header>
-        <h1 className="text-3xl font-bold">Base del proyecto</h1>
-        <p className="text-lg text-slate-600">{SOURCE.name} · {SOURCE.period} · {SOURCE.records} registros</p>
+    <div className="min-h-dvh">
+      <header className="bg-ink text-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-brand text-lg font-extrabold">{IDENTITY.name[0]}</span>
+            <div>
+              <h1 className="text-xl font-bold leading-tight">Disponibilidad de tiendas</h1>
+              <p className="text-sm text-white/70">{SOURCE.name} · una muestra cada {SOURCE.stepSeconds} s · {SOURCE.timeZone}</p>
+            </div>
+          </div>
+          <p className="rounded-full bg-white/10 px-3 py-1 text-sm">{data.summary.from} → {data.summary.to}</p>
+        </div>
       </header>
-      <dl className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5"><dt className="text-lg">Pedidos totales</dt><dd className="text-4xl font-bold">{totalOrders(sales).total ?? "Sin datos"}</dd></div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-5"><dt className="text-lg">Hora pico en Bogotá</dt><dd className="text-4xl font-bold">{peak ? `${peak.hour}:00` : "Sin datos"}</dd></div>
-      </dl>
-      <Chat examples={["¿Cuántos pedidos hubo en Bogotá?", "¿Qué ciudad tuvo más pedidos?", "Avísame si Medellín baja de 100 pedidos"]} />
-    </main>
+
+      <main className="mx-auto grid max-w-7xl gap-6 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+        <Dashboard data={data} />
+        <aside className="lg:sticky lg:top-6 lg:self-start">
+          <Chat
+            examples={[
+              "¿Qué pasó el 10 de febrero en la tarde?",
+              "¿Qué días tuvieron caídas anormales?",
+              "¿Las caídas de las 22:35 son normales?",
+              "Avísame si vuelve a caer más del 20 %",
+            ]}
+          />
+        </aside>
+      </main>
+
+      <footer className="mx-auto max-w-7xl px-6 pb-8 text-sm text-muted">
+        Prototipo para la prueba técnica AI Interns. No es un producto oficial de Rappi. La métrica no incluye tienda, ciudad ni causa.
+      </footer>
+    </div>
   );
 }

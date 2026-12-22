@@ -1,18 +1,56 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { peakHour, totalOrders } from "../lib/calculations";
-import { getSales } from "../lib/data";
+import { aggregate, dailyStats, findDrops, findGaps, periodSummary } from "../lib/calculations";
+import { getSeries } from "../lib/data";
+import type { Series } from "../lib/ingest";
 import { unsupportedNumbers } from "../lib/verify";
 
-test("totals checked by hand", async () => {
-  const s = await getSales();
-  assert.equal(totalOrders(s, "Bogota").total, 550); // 340 + 210
-  assert.equal(totalOrders(s).total, 825); // 550 + 180 + 95
-  assert.equal(peakHour(s, "Medellin")?.hour, 12);
+// Synthetic day: 2026-03-02, one sample every 10 s from 10:00 to 10:20 Bogota time (15:00Z).
+const START = Date.parse("2026-03-02T15:00:00Z");
+const synthetic = (values: (number | null)[]): Series => ({ metric: "m", stepMs: 10_000, start: START, values });
+
+test("R4: flags a 50% drop against 5 minutes earlier", () => {
+  const values = [...Array(60).fill(1000), ...Array(30).fill(500)];
+  const drops = findDrops(synthetic(values));
+  assert.equal(drops.length, 1);
+  assert.equal(drops[0].start, "2026-03-02 10:10");
+  assert.equal(drops[0].pct, 50);
+  assert.equal(drops[0].kind, "abnormal");
 });
 
-test("no data is not zero", () => {
-  assert.equal(totalOrders([]).total, null);
+test("R4: a drop repeated at the same time on 3 days is recurring", () => {
+  const day = [...Array(60).fill(1000), ...Array(30).fill(500), ...Array(8640 - 90).fill(null)];
+  const drops = findDrops(synthetic([...day, ...day, ...day]));
+  assert.equal(drops.length, 3);
+  assert.ok(drops.every((d) => d.kind === "recurring"));
+});
+
+test("R4: small changes are not drops", () => {
+  assert.equal(findDrops(synthetic([...Array(60).fill(1000), ...Array(30).fill(950)])).length, 0);
+});
+
+test("R2: gaps are reported and empty buckets are null, not zero", () => {
+  const s = synthetic([...Array(30).fill(100), ...Array(30).fill(null), ...Array(30).fill(100)]);
+  assert.equal(findGaps(s)[0].minutes, 5);
+  const buckets = aggregate(s, "2026-03-02", 1).filter((b) => b.start >= "2026-03-02 10:00" && b.start < "2026-03-02 10:15");
+  assert.equal(buckets.find((b) => b.start === "2026-03-02 10:06")?.avg, null);
+  assert.equal(buckets.find((b) => b.start === "2026-03-02 10:00")?.avg, 100);
+});
+
+test("R6: one day at 15 minutes fits the tool result limit", () => {
+  assert.ok(JSON.stringify(aggregate(getSeries(), "2026-02-10", 15)).length < 6_000 * 2);
+});
+
+// Real data, checked against an independent profiling script.
+test("real data: period, peak and coverage", () => {
+  const s = getSeries();
+  const p = periodSummary(s);
+  assert.equal(s.values.filter((v) => v !== null).length, 67_141);
+  assert.equal(p.from, "2026-02-01 06:11");
+  assert.equal(p.to, "2026-02-11 15:00");
+  assert.deepEqual(p.peak, { value: 6_198_472, day: "2026-02-06", time: "16:01" });
+  assert.equal(dailyStats(s).length, 11);
+  assert.ok(findDrops(s).some((d) => d.start === "2026-02-10 15:24" && d.kind === "abnormal"));
 });
 
 test("detects unsupported numbers and accepts valid formats", () => {

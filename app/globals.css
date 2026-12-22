@@ -1,26 +1,20 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Brand palette inspired by Rappi's colors. No official logo is used. */
+@theme {
+  --color-brand: #ff441f;
+  --color-brand-dark: #d9361a;
+  --color-brand-soft: #fff1ec;
+  --color-ink: #1d1d2b;
+  --color-muted: #6b6b7b;
+  --color-line: #ececf1;
+  --color-canvas: #f7f7fa;
+  --color-ok: #1f9d55;
+  --color-warn: #b7791f;
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
 }

@@ -1,30 +1,54 @@
 // What the agent can do. Adding a capability means adding an entry here: it shows up in the chat and in MCP.
+// Every tool reads the same calculations as the dashboard.
 import { z } from "zod";
 import type { Tool } from "./agent";
-import { peakHour, totalOrders } from "./calculations";
-import { getSales } from "./data";
+import { aggregate, dailyStats, DROP_RULE, findDrops, findGaps, periodSummary } from "./calculations";
+import { getSeries } from "./data";
 
-const city = z.enum(["Bogota", "Medellin"]);
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe("Local day, YYYY-MM-DD (Bogota time)");
 
-export const DATA_CONTEXT = "Orders by city and hour for a single day (sample data). Cities: Bogota and Medellin.";
+export const DATA_CONTEXT = [
+  "One metric from synthetic monitoring: synthetic_monitoring_visible_stores (shown as 'tiendas visibles'), one sample every 10 seconds.",
+  "Period: 2026-02-01 06:11 to 2026-02-11 15:00, Bogota time (GMT-5). Monitoring is off every night from about 00:06 to 06:11: those hours have no data.",
+  "The data has NO store id, city, country, online/offline status per store, or cause. The exact unit of the metric is not documented: do not claim it counts unique stores.",
+  `A drop is a fall of at least ${DROP_RULE.minPct}% versus ${DROP_RULE.windowMin} minutes earlier between ${DROP_RULE.fromHour}:00 and ${DROP_RULE.toHour}:00. It is 'recurring' if it happens at about the same time on ${DROP_RULE.recurringDays}+ days, otherwise 'abnormal'.`,
+].join(" ");
 
 export const tools: Record<string, Tool> = {
-  total_orders: {
+  period_summary: {
     kind: "read",
-    description: "Total orders for one city, or for all cities if none is given.",
-    input: z.object({ city: city.optional() }),
-    run: async (a) => totalOrders(await getSales(), a.city),
+    description: "Overview of the whole period: peak value and time, average daily peak, typical peak hour, number of abnormal and recurring drops, data coverage.",
+    input: z.object({}),
+    run: () => periodSummary(getSeries()),
   },
-  peak_hour: {
+  daily_stats: {
     kind: "read",
-    description: "Hour with the most orders in a city.",
-    input: z.object({ city }),
-    run: async (a) => peakHour(await getSales(), a.city),
+    description: "One row per day: peak, peak time, coverage %, abnormal drops, recurring drops, minutes of unexpected gaps, and whether the day is complete.",
+    input: z.object({}),
+    run: () => dailyStats(getSeries()),
+  },
+  series: {
+    kind: "read",
+    description: "Visible stores over one day, averaged per bucket (15 or 60 minutes). Buckets without samples have avg null = no data, not zero.",
+    input: z.object({ day, bucket_minutes: z.union([z.literal(15), z.literal(60)]).default(60) }),
+    run: (a) => aggregate(getSeries(), a.day, a.bucket_minutes).map(({ start, avg, min, max }) => ({ start, avg, min, max })),
+  },
+  find_drops: {
+    kind: "read",
+    description: "Detected drops with start time, end time, value before, lowest value, % drop, duration and kind (abnormal or recurring). Optionally for one day or one kind.",
+    input: z.object({ day: day.optional(), kind: z.enum(["abnormal", "recurring", "all"]).default("all") }),
+    run: (a) => findDrops(getSeries()).filter((d) => (!a.day || d.start.startsWith(a.day)) && (a.kind === "all" || d.kind === a.kind)),
+  },
+  data_gaps: {
+    kind: "read",
+    description: "Periods without samples longer than one minute. 'expected' = the nightly monitoring pause.",
+    input: z.object({ include_expected: z.boolean().default(false) }),
+    run: (a) => findGaps(getSeries()).filter((g) => a.include_expected || !g.expected),
   },
   propose_alert: {
     kind: "proposal",
-    description: "Prepares an alert for when hourly orders drop below a threshold.",
-    input: z.object({ city, threshold: z.number().int().positive() }),
+    description: "Prepares an alert to notify the owner on Telegram when visible stores drop by at least threshold_pct in 5 minutes. A person must approve it.",
+    input: z.object({ threshold_pct: z.number().min(1).max(90), reference_drop: z.string().max(40).optional() }),
     run: (a) => a,
   },
 };

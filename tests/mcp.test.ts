@@ -31,13 +31,13 @@ test("closed by default and with a wrong token", async () => {
 test("lists and runs the same tools as the chat", async () => {
   process.env.MCP_TOKEN = "secret";
   const c = await connect("secret");
-  assert.ok((await c.listTools()).tools.some((t) => t.name === "total_orders"));
-  assert.equal(JSON.parse(text(await c.callTool({ name: "total_orders", arguments: { city: "Bogota" } }))).total, 550);
+  assert.ok((await c.listTools()).tools.some((t) => t.name === "find_drops"));
+  assert.equal(JSON.parse(text(await c.callTool({ name: "period_summary", arguments: {} }))).peak.value, 6_198_472);
 });
 
 test("rejects invalid arguments and does not execute proposals", async () => {
   process.env.MCP_PUBLIC = "true";
   const c = await connect();
-  assert.equal((await c.callTool({ name: "total_orders", arguments: { city: "Cali" } })).isError, true);
-  assert.match(text(await c.callTool({ name: "propose_alert", arguments: { city: "Medellin", threshold: 100 } })), /not executed/);
+  assert.equal((await c.callTool({ name: "series", arguments: { day: "ayer" } })).isError, true);
+  assert.match(text(await c.callTool({ name: "propose_alert", arguments: { threshold_pct: 20 } })), /not executed/);
 });

@@ -1,0 +1,167 @@
+"use client";
+import { useMemo, useState } from "react";
+import { CartesianGrid, Line, LineChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { Bucket, DayStats, Drop, Gap, periodSummary } from "@/lib/calculations";
+
+type Data = {
+  summary: ReturnType<typeof periodSummary>;
+  daily: DayStats[];
+  drops: Drop[];
+  gaps: Gap[];
+  days: string[];
+  hourly: Bucket[];
+  byDay: Record<string, Bucket[]>;
+};
+
+const nf = new Intl.NumberFormat("es-CO");
+const compact = new Intl.NumberFormat("es-CO", { notation: "compact", maximumFractionDigits: 1 });
+const fmt = (n: number | null | undefined) => (n === null || n === undefined ? "Sin datos" : nf.format(n));
+const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("es-CO", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+const askTino = (question: string) => window.dispatchEvent(new CustomEvent("tino:ask", { detail: question }));
+
+function Kpi({ label, value, hint, accent }: { label: string; value: string; hint: string; accent?: boolean }) {
+  return (
+    <div className={`rounded-2xl border p-4 ${accent ? "border-brand bg-brand-soft" : "border-line bg-white"}`}>
+      <p className="text-sm text-muted">{label}</p>
+      <p className={`mt-1 text-3xl font-bold ${accent ? "text-brand-dark" : ""}`}>{value}</p>
+      <p className="mt-1 text-sm text-muted">{hint}</p>
+    </div>
+  );
+}
+
+export function Dashboard({ data }: { data: Data }) {
+  const [day, setDay] = useState<string | null>(null);
+  const [showRecurring, setShowRecurring] = useState(false);
+  const { summary } = data;
+  const worst = data.drops.filter((d) => d.kind === "abnormal").sort((a, b) => b.pct - a.pct)[0];
+
+  // Null averages stay null so the chart shows a break instead of a fake line to zero.
+  const chart = useMemo(
+    () => (day ? data.byDay[day] : data.hourly).map((b) => ({ label: day ? b.start.slice(11) : b.start, value: b.avg })),
+    [day, data],
+  );
+  const visibleDrops = data.drops.filter((d) => (!day || d.start.startsWith(day)) && (showRecurring || d.kind === "abnormal"));
+  const marks = data.drops
+    .filter((d) => d.kind === "abnormal" && (!day || d.start.startsWith(day)))
+    .map((d) => ({ x1: day ? d.start.slice(11, 14) + (Number(d.start.slice(14, 16)) < 15 ? "00" : Number(d.start.slice(14, 16)) < 30 ? "15" : Number(d.start.slice(14, 16)) < 45 ? "30" : "45") : `${d.start.slice(0, 13)}:00`, id: d.start }));
+
+  return (
+    <div className="flex min-w-0 flex-col gap-6">
+      {worst && (
+        <section className="rounded-2xl bg-ink p-5 text-white">
+          <p className="text-sm font-semibold uppercase tracking-wide text-brand">Hallazgo principal</p>
+          <p className="mt-1 text-xl font-bold">
+            {dayLabel(worst.start.slice(0, 10))} a las {worst.start.slice(11)}: la visibilidad cayó {worst.pct}% en 5 minutos, en plena hora pico.
+          </p>
+          <p className="mt-1 text-white/75">
+            Pasó de {fmt(worst.fromValue)} a {fmt(worst.lowestValue)}. Es la mayor de {summary.abnormalDrops} caídas anormales del periodo. Los datos no indican la causa.
+          </p>
+        </section>
+      )}
+
+      <section aria-label="Métricas clave" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Kpi label="Pico del periodo" value={compact.format(summary.peak?.value ?? 0)} hint={summary.peak ? `${dayLabel(summary.peak.day)} · ${summary.peak.time}` : "Sin datos"} />
+        <Kpi label="Pico diario promedio" value={summary.avgDailyPeak ? compact.format(summary.avgDailyPeak) : "Sin datos"} hint={`Hora típica del pico: ${summary.typicalPeakHour ?? "sin datos"}`} />
+        <Kpi label="Caídas anormales" value={String(summary.abnormalDrops)} hint={`Más ${summary.recurringDrops} recurrentes (22:05 y 22:35)`} accent />
+        <Kpi label="Cobertura de datos" value={`${summary.coveragePct}%`} hint="Muestras presentes en horario de monitoreo" />
+      </section>
+
+      <section className="rounded-2xl border border-line bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold">Tiendas visibles {day ? `· ${dayLabel(day)}` : "· todo el periodo"}</h2>
+            <p className="text-sm text-muted">Promedio por {day ? "15 minutos" : "hora"}. Los cortes son horas sin datos (el monitoreo se apaga de noche). En coral, caídas anormales.</p>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            Día
+            <select value={day ?? ""} onChange={(e) => setDay(e.target.value || null)} className="rounded-lg border border-line bg-white px-3 py-2">
+              <option value="">Todo el periodo</option>
+              {data.days.map((d) => <option key={d} value={d}>{dayLabel(d)}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="mt-4 h-72">
+          <ResponsiveContainer width="100%" height="100%">
+            <LineChart data={chart} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+              <CartesianGrid stroke="#ececf1" vertical={false} />
+              <XAxis dataKey="label" tick={{ fontSize: 12 }} minTickGap={40} tickFormatter={(v: string) => (day ? v : v.slice(5, 10).split("-").reverse().join("/") + " " + v.slice(11))} />
+              <YAxis tick={{ fontSize: 12 }} tickFormatter={(v: number) => compact.format(v)} width={48} />
+              <Tooltip formatter={(v) => [fmt(v as number | null), "Tiendas visibles"]} labelFormatter={(l) => String(l)} />
+              {marks.map((m) => <ReferenceArea key={m.id} x1={m.x1} x2={m.x1} stroke="#ff441f" strokeOpacity={0.6} strokeWidth={6} />)}
+              <Line type="monotone" dataKey="value" stroke="#1d1d2b" strokeWidth={2} dot={false} connectNulls={false} isAnimationActive={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-line bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold">Caídas detectadas</h2>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={showRecurring} onChange={(e) => setShowRecurring(e.target.checked)} /> Mostrar recurrentes
+          </label>
+        </div>
+        <p className="text-sm text-muted">Regla: {summary.dropRule}. Recurrente = se repite a la misma hora en 3 o más días.</p>
+        {visibleDrops.length === 0 ? (
+          <p className="mt-3 text-muted">Sin caídas para este filtro.</p>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-muted">
+                <tr><th className="py-2">Inicio</th><th>Duración</th><th>Antes</th><th>Mínimo</th><th>Caída</th><th>Tipo</th><th><span className="sr-only">Acción</span></th></tr>
+              </thead>
+              <tbody>
+                {visibleDrops.map((d) => (
+                  <tr key={d.start} className="border-t border-line">
+                    <td className="py-2">{dayLabel(d.start.slice(0, 10))} {d.start.slice(11)}</td>
+                    <td>{d.minutes} min</td>
+                    <td>{fmt(d.fromValue)}</td>
+                    <td>{fmt(d.lowestValue)}</td>
+                    <td className="font-semibold text-brand-dark">−{d.pct}%</td>
+                    <td>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${d.kind === "abnormal" ? "bg-brand-soft text-brand-dark" : "bg-canvas text-muted"}`}>
+                        {d.kind === "abnormal" ? "Anormal" : "Recurrente"}
+                      </span>
+                    </td>
+                    <td className="text-right">
+                      {d.kind === "abnormal" && (
+                        <button onClick={() => askTino(`Avísame por Telegram si vuelve a haber una caída de ${Math.max(10, Math.floor(d.pct / 2))} % o más, como la del ${d.start}.`)} className="rounded-lg border border-brand px-2 py-1 text-xs font-semibold text-brand-dark hover:bg-brand-soft">
+                          Avísame si se repite
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-line bg-white p-5">
+        <h2 className="text-lg font-bold">Resumen por día</h2>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-muted">
+              <tr><th className="py-2">Día</th><th>Pico</th><th>Hora pico</th><th>Caídas anormales</th><th>Cobertura</th><th>Sin datos (inesperado)</th></tr>
+            </thead>
+            <tbody>
+              {data.daily.map((d) => (
+                <tr key={d.day} onClick={() => setDay(d.day)} className={`cursor-pointer border-t border-line hover:bg-canvas ${day === d.day ? "bg-brand-soft" : ""}`}>
+                  <td className="py-2">{dayLabel(d.day)}{d.complete ? "" : " (parcial)"}</td>
+                  <td>{fmt(d.peak)}</td>
+                  <td>{d.peakTime ?? "Sin datos"}</td>
+                  <td className={d.drops ? "font-semibold text-brand-dark" : ""}>{d.drops}</td>
+                  <td>{d.coveragePct}%</td>
+                  <td>{d.unexpectedGapMinutes ? `${d.unexpectedGapMinutes} min` : "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-sm text-muted">Toca un día para verlo en el gráfico. Huecos inesperados (en horario de monitoreo): {data.gaps.map((g) => `${g.start} (${g.minutes} min)`).join(" · ") || "ninguno"}.</p>
+      </section>
+    </div>
+  );
+}

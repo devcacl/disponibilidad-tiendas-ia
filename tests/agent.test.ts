@@ -29,20 +29,20 @@ function fakeModel(id: string, provider: ModelOption["provider"], turns: (Return
   };
   return { option, callCount: () => i };
 }
-const run = (models: ModelOption[], content = "¿Cuántos pedidos hubo en Bogotá?") =>
+const run = (models: ModelOption[], content = "¿Cuál fue el pico del periodo?") =>
   ask({ messages: [{ role: "user", content }], tools, dataContext: DATA_CONTEXT, models });
 
 test("looks up, answers and leaves a trace with cost", async () => {
-  const r = await run([fakeModel("a", "anthropic", [calls("total_orders", { city: "Bogota" }), says("Hubo 550 pedidos.")]).option]);
+  const r = await run([fakeModel("a", "anthropic", [calls("period_summary", {}), says("El pico fue de 6.198.472 el 6 de febrero a las 16:01.")]).option]);
   assert.ok(r.ok);
-  assert.equal(r.trace.steps[0].tool, "total_orders");
+  assert.equal(r.trace.steps[0].tool, "period_summary");
   assert.deepEqual(r.trace.unsupportedNumbers, []);
   assert.ok(Math.abs(r.trace.costUsd - 0.006) < 1e-9); // (2,000 x 2 + 200 x 10) per million
 });
 
 test("flags a made-up number", async () => {
-  const r = await run([fakeModel("a", "anthropic", [says("Hubo 731 pedidos.")]).option]);
-  assert.deepEqual(r.trace.unsupportedNumbers, ["731"]);
+  const r = await run([fakeModel("a", "anthropic", [says("El pico fue de 7.310.000.")]).option]);
+  assert.deepEqual(r.trace.unsupportedNumbers, ["7.310.000"]);
 });
 
 test("if a provider is down another answers, without retrying the same provider", async () => {
@@ -57,20 +57,20 @@ test("if a provider is down another answers, without retrying the same provider"
 });
 
 test("a loop stops at 6 steps and moves to the next model", async () => {
-  const loop = fakeModel("a", "anthropic", [calls("total_orders", {})]);
+  const loop = fakeModel("a", "anthropic", [calls("period_summary", {})]);
   const r = await run([loop.option, fakeModel("b", "anthropic", [says("Listo")]).option]);
   assert.equal(loop.callCount(), 6);
   assert.ok(r.ok && r.trace.model === "b");
 });
 
 test("invalid arguments and unknown tools do not break the turn", async () => {
-  const r = await run([fakeModel("a", "anthropic", [calls("total_orders", { city: "Cali" }), calls("delete_everything", {}), says("No tengo ese dato.")]).option]);
+  const r = await run([fakeModel("a", "anthropic", [calls("series", { day: "ayer" }), calls("delete_everything", {}), says("No tengo ese dato.")]).option]);
   assert.ok(r.ok);
   assert.ok(!r.trace.steps.some((s) => s.ok));
 });
 
 test("proposes and escalates without executing", async () => {
-  const r = await run([fakeModel("a", "anthropic", [calls("propose_alert", { city: "Medellin", threshold: 100 }), calls("escalate_to_human", { reason: "Queja", summary: "Cobro doble" }), says("Quedó por aprobar.")]).option]);
+  const r = await run([fakeModel("a", "anthropic", [calls("propose_alert", { threshold_pct: 20 }), calls("escalate_to_human", { reason: "Queja", summary: "Cobro doble" }), says("Quedó por aprobar.")]).option]);
   assert.ok(r.ok);
   assert.equal(r.proposals.length, 1);
   assert.equal(r.escalation?.reason, "Queja");
